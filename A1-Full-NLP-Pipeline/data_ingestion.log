@@ -1,0 +1,21 @@
+2026-08-26 22:23:59,322 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-08-26 22:23:59,323 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-08-26 22:23:59,663 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-08-26 22:23:59,665 - INFO - 📂 Creating structured destination folder: data\raw\2026-08-26
+2026-08-26 22:23:59,667 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-08-26 22:23:59,738 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-08-26
+2026-08-26 22:23:59,738 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-08-26 22:27:30,763 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-08-26 22:27:30,765 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-08-26 22:27:31,067 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-08-26 22:27:31,068 - INFO - 📂 Creating structured destination folder: data\raw\2026-08-26
+2026-08-26 22:27:31,070 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-08-26 22:27:31,186 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-08-26
+2026-08-26 22:27:31,187 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-08-26 22:27:39,011 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-08-26 22:27:39,012 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-08-26 22:27:39,308 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-08-26 22:27:39,309 - INFO - 📂 Creating structured destination folder: data\raw\2026-08-26
+2026-08-26 22:27:39,310 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-08-26 22:27:39,387 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-08-26
+2026-08-26 22:27:39,388 - INFO - 🎉 Data ingestion pipeline completed successfully!
