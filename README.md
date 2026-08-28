@@ -2,7 +2,7 @@
 ## LEA.EU --- Artificial Intelligence & Data Science --- Fall 2026
 
 ### Assignment Repository for Data Mining Project Class
-- Consists of Full data pipeline using a dataset from Kaggle, then full deployment and dashboarding of said dataset.
+- Consists of Full data pipeline using a dataset from Kaggle, then full deployment and dashboarding of said pipeline.
 
 #### A1 Full-NLP-Pipeline
 
