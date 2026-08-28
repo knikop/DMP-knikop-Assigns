@@ -19,3 +19,4 @@
 2026-08-26 22:27:39,310 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
 2026-08-26 22:27:39,387 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-08-26
 2026-08-26 22:27:39,388 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-08-27 22:14:05,739 - INFO - NumExpr defaulting to 12 threads.
