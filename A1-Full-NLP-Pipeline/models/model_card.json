@@ -1,0 +1,24 @@
+{
+  "task": "Therapeutic Class classification from clinical text",
+  "n_classes": 46,
+  "min_generics": 10,
+  "text_cols": [
+    "Indications",
+    "Pharmacology",
+    "Side Effects",
+    "Precautions & Warnings",
+    "Dosage & Administration",
+    "Brand Name",
+    "Company",
+    "Dosage Form",
+    "Strength"
+  ],
+  "hyperparams": {
+    "C": 3,
+    "class_weight": "balanced"
+  },
+  "test_accuracy": 0.8901315789473684,
+  "test_macro_f1": 0.7504714623131699,
+  "sklearn_version": "1.6.1",
+  "spacy_model": "en_core_web_sm"
+}
