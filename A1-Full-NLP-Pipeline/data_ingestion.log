@@ -34,3 +34,18 @@
 2026-09-02 18:13:58,919 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
 2026-09-02 18:13:58,996 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-09-02
 2026-09-02 18:13:58,997 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-09-02 21:25:54,700 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-09-02 21:25:54,707 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-09-02 21:25:55,154 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-09-02 21:25:55,156 - INFO - 📂 Creating structured destination folder: data\raw\2026-09-02
+2026-09-02 21:25:55,160 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-09-02 21:25:55,245 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-09-02
+2026-09-02 21:25:55,247 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-09-02 21:36:50,250 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-09-02 21:36:50,252 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-09-02 21:36:50,517 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-09-02 21:36:50,517 - INFO - 📂 Creating structured destination folder: data\raw\2026-09-02
+2026-09-02 21:36:50,519 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-09-02 21:36:50,588 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-09-02
+2026-09-02 21:36:50,589 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-09-02 21:36:53,863 - INFO - NumExpr defaulting to 12 threads.
