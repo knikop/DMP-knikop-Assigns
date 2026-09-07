@@ -56,3 +56,10 @@
 2026-09-06 21:36:17,933 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
 2026-09-06 21:36:18,022 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-09-06
 2026-09-06 21:36:18,023 - INFO - 🎉 Data ingestion pipeline completed successfully!
+2026-09-06 23:54:40,991 - INFO - 🚀 Starting ingestion workflow for dataset: utsh0dey/global-medicine-directory-and-healthcare-dataset
+2026-09-06 23:54:40,992 - INFO - ⏳ Downloading latest dataset version via kagglehub...
+2026-09-06 23:54:41,412 - INFO - ✅ Download complete. Temp cache location: C:\Users\darth\.cache\kagglehub\datasets\utsh0dey\global-medicine-directory-and-healthcare-dataset\versions\2
+2026-09-06 23:54:41,413 - INFO - 📂 Creating structured destination folder: data\raw\2026-09-06
+2026-09-06 23:54:41,415 - INFO - 📦 Found 1 files to transfer: ['medicine_dataset.csv']
+2026-09-06 23:54:41,503 - INFO - 💾 Copied: medicine_dataset.csv -> data\raw\2026-09-06
+2026-09-06 23:54:41,504 - INFO - 🎉 Data ingestion pipeline completed successfully!
