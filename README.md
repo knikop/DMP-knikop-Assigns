@@ -4,8 +4,12 @@
 ### Assignment Repository for Data Mining Project Class
 - Consists of Full data pipeline using a dataset from Kaggle, then full deployment and dashboarding of said pipeline.
 
-#### A1 Full-NLP-Pipeline
+### [A1 — Full NLP Pipeline](./A1-Full-NLP-Pipeline)
+Therapeutic Class classification from clinical drug text.
+TF-IDF + Logistic Regression, 46 classes, 89.0% test accuracy against a 9.4% baseline.
 
-#### A2 Deployment
+### A2 — Deployment
+*Planned.*
 
-#### A3 Dashboarding
+### A3 — Dashboarding
+*Planned.*
