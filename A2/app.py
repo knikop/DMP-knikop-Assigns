@@ -109,3 +109,62 @@ def health():
         "test_accuracy": meta.get("test_accuracy"),
         "test_macro_f1": meta.get("test_macro_f1"),
     }
+
+@app.get("/classes")
+def classes():
+    if BUNDLE is None:
+        return {"error": "Model is not loaded."}
+    return {"classes": sorted(BUNDLE["label_encoder"].classes_.tolist())}
+
+@app.post("/predict")
+def predict(data: PredictionInput):
+    if BUNDLE is None:
+      return {"error": f"Model is not loaded. {LOAD_ERROR or ''}".strip()}
+      
+    generic = data.generic_text or data.text
+    if not generic or not generic.strip():
+        return {"error": "Provide monograph text in 'text' or 'generic_text'."}
+      
+    t0 = time.time()
+    try:
+        # Exactly the same transformation used in A1 training — no train/serve skew.
+        processed = build_text(generic, data.brand_text or "")
+      
+        if not processed:
+            return {
+                "error": "Nothing usable left after cleaning. "
+                "The text may be too short or contain no English words."
+            }
+        
+        # Bundle needs three-step path
+        # Vectorizer, then model, then label_encoder
+        x = BUNDLE["vectorizer"].transform([processed])
+        proba = BUNDLE["model"].predict_proba(x)[0]
+        labels = BUNDLE["label_encoder"].classes_
+
+        order = np.argsort(proba)[::-1][: data.top_k]
+        ranked = [
+            {"label": str(labels[i]), "probability": round(float(proba[i]), 4)}
+            for i in order
+        ]
+
+        elapsed = round((time.time() - t0) * 1000, 1)
+        log.info(
+            "predict ok | %d chars in | top=%s p=%.3f | %sms",
+            len(generic),
+            ranked[0]["label"],
+            ranked[0]["probability"],
+            elapsed,
+        )
+
+        return {
+            "prediction": ranked[0]["label"],
+            "confidence": ranked[0]["probability"],
+            "top_k": ranked,
+            "processed_preview": processed[:200],
+            "latency_ms": elapsed
+        }
+
+    except Exception as exc:
+        log.exception("Prediction failed")
+        return {"error": f"Prediction failed: {exc}"}
