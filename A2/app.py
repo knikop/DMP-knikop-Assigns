@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 # Import preprocessing pipeline
-from preprocessing import build_text
+from preprocessing import build_text, warm_up
 
 # Logs go to stdout, which is what Cloud Run's Logs Explorer reads.
 logging.basicConfig(

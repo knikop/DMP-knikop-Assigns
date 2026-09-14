@@ -12,6 +12,11 @@ def _get_nlp():
     return _nlp
 
 
+def warm_up():
+    """Force the spaCy load at container startup instead of on the first request."""
+    _get_nlp()("warm up the pipeline")
+
+
 def clean_text(t):
     t = str(t).lower()
     t = re.sub(r"http\S+|www\.\S+", " ", t)
