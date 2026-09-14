@@ -44,8 +44,8 @@ async def lifespan(_: FastAPI):
     try:
         BUNDLE = joblib.load(MODEL_PATH)
 
-        # A bare estimator would have no vectorizer — fail loudly rather than
-        # silently predicting garbage.
+        # Raise an explicit error if the estimator lacks a vectorizer, 
+        # rather than silently outputting poor predictions
         for key in ("model", "vectorizer", "label_encoder"):
             if key not in BUNDLE:
                 raise KeyError(f"model.pkl is missing the '{key}' key")
