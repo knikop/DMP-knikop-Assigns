@@ -210,3 +210,41 @@ function showResult(d) {
   const heads = $("result").querySelectorAll(".rank-head span:first-child");
   d.top_k.forEach((r, i) => heads[i].textContent = r.label);
 }
+
+async function classify() {
+  const text = $("generic").value.trim();
+  if (!text) { showError("Enter some monograph text first."); return; }
+
+  $("go").disabled = true;
+  $("go").textContent = "Classifying…";
+  $("result").innerHTML = "";
+
+  try {
+    const r = await fetch(API + "/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        generic_text: text,
+        brand_text: $("brand").value.trim(),
+        top_k: 3
+      })
+    });
+    const d = await r.json();
+    if (d.error) showError(d.error); else showResult(d);
+  } catch (e) {
+    showError("The request failed: " + e.message);
+  } finally {
+    $("go").disabled = false;
+    $("go").textContent = "Classify";
+  }
+}
+
+$("go").addEventListener("click", classify);
+$("sample").addEventListener("click", () => {
+  $("generic").value = SAMPLE;
+  $("brand").value = "Napa Beximco Pharmaceuticals Tablet 500 mg";
+});
+checkHealth();
+</script>
+</body>
+</html>
