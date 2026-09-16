@@ -57,7 +57,6 @@ USER appuser
 # =============================================================================
 # Process Orchestration Entrypoint
 # =============================================================================
-# Execute the production Uvicorn ASGI server process directly via shell 'exec'.
-# Using 'exec' ensures the Python runner process adopts PID 1 status, enabling it to
-# gracefully catch system SIGTERM events issued during scaling or rolling updates.
-CMD exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1
+# Execute the production Uvicorn ASGI server process using the required JSON array (exec form).
+# This gives the process PID 1 status to gracefully catch system SIGTERM events.
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1"]
