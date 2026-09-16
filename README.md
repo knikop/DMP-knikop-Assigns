@@ -8,7 +8,7 @@
 Therapeutic Class classification from clinical drug text.
 TF-IDF + Logistic Regression, 46 classes, 89.0% test accuracy against a 9.4% baseline.
 
-### [A2 — Deployment](./A2)
+### [A2 — Deployment](./A2-Drug-Classifier)
 *Work in Progress.*
 
 ### A3 — Dashboarding
