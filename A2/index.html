@@ -21,3 +21,192 @@
   }
 
   * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 2.5rem 1.25rem 5rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .wrap { max-width: 46rem; margin: 0 auto; }
+
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 1.25rem; margin-bottom: 2rem; }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0 0 .4rem;
+  }
+
+  .sub { color: var(--muted); font-size: .95rem; margin: 0; max-width: 34rem; }
+
+  .status { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: var(--muted); margin-top: .9rem; }
+  .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); }
+  .dot.live { background: var(--green); }
+  .dot.down { background: #a33a2b; }
+
+  label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
+
+  textarea, input[type=text] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: .8rem .9rem;
+    font-family: var(--sans);
+    font-size: .95rem;
+    color: var(--ink);
+    resize: vertical;
+  }
+
+  textarea { min-height: 11rem; line-height: 1.6; }
+
+  textarea:focus, input:focus, button:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+    border-color: var(--green);
+  }
+
+  .field { margin-bottom: 1.1rem; }
+
+  .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1.4rem; }
+
+  button {
+    font-family: var(--sans);
+    font-size: .92rem;
+    padding: .62rem 1.35rem;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid var(--green);
+  }
+
+  .primary { background: var(--green); color: #f4f7f5; }
+  .primary:disabled { opacity: .5; cursor: wait; }
+  .ghost { background: transparent; color: var(--green); }
+
+  /* The result panel is where the page spends its boldness. */
+  #result { margin-top: 2.5rem; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--green);
+    padding: 1.5rem 1.6rem;
+  }
+
+  .verdict-label { font-size: .85rem; color: var(--muted); margin: 0 0 .25rem; }
+
+  .verdict {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 4.2vw, 2rem);
+    line-height: 1.2;
+    margin: 0 0 1.4rem;
+  }
+
+  .rank { margin-top: 1rem; }
+  .rank-row { margin-bottom: .85rem; }
+
+  .rank-head { display: flex; justify-content: space-between; gap: 1rem; font-size: .88rem; margin-bottom: .3rem; }
+  .rank-head span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .bar { height: 4px; background: var(--rule); }
+  .bar > i { display: block; height: 100%; background: var(--green); transition: width .35s ease; }
+  .rank-row:not(:first-child) .bar > i { background: var(--muted); }
+
+  .meta { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--rule); font-size: .8rem; color: var(--muted); }
+
+  .panel.error { border-left-color: var(--warn); }
+  .panel.error .verdict { font-size: 1.1rem; font-family: var(--sans); font-weight: 500; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar > i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Therapeutic class classifier</h1>
+    <p class="sub">Paste a drug monograph — indications, pharmacology, side effects, warnings, dosage — and the model returns its most likely therapeutic class.</p>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Checking the service…</span></div>
+  </header>
+
+  <div class="field">
+    <label for="generic">Monograph text</label>
+    <textarea id="generic" placeholder="Paste the indications, pharmacology, side effects, precautions and dosage sections here."></textarea>
+  </div>
+
+  <div class="field">
+    <label for="brand">Brand details (optional)</label>
+    <input type="text" id="brand" placeholder="Brand name, company, dosage form, strength">
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="go">Classify</button>
+    <button class="ghost" id="sample">Load a sample monograph</button>
+  </div>
+
+  <div id="result"></div>
+
+</div>
+
+<script>
+const API = window.location.origin;
+
+const SAMPLE = "Indicated for the relief of mild to moderate pain including headache, toothache, muscular aches, backache and period pain, and for the reduction of fever associated with colds and influenza. Acts centrally by inhibiting prostaglandin synthesis in the central nervous system, raising the pain threshold and acting on the hypothalamic heat regulating centre to promote heat loss. Unlike non-steroidal anti-inflammatory agents it has little effect on peripheral prostaglandin synthesis and therefore does not cause gastric irritation. Adverse effects are uncommon at therapeutic doses but may include skin rash, urticaria and rarely blood dyscrasias including thrombocytopenia and neutropenia. Hepatic necrosis may follow overdosage. Use with caution in patients with impaired hepatic or renal function, chronic alcohol use, or glutathione depletion. The total daily dose should not exceed four grams in adults. Adults and children over twelve years: one to two tablets every four to six hours as required, to a maximum of eight tablets in twenty four hours.";
+
+const $ = id => document.getElementById(id);
+
+async function checkHealth() {
+  try {
+    const r = await fetch(API + "/health");
+    const d = await r.json();
+    if (d.model_loaded) {
+      $("dot").className = "dot live";
+      $("statusText").textContent =
+        `Model live · ${d.n_classes} therapeutic classes · ${(d.test_accuracy * 100).toFixed(1)}% test accuracy`;
+    } else {
+      $("dot").className = "dot down";
+      $("statusText").textContent = "Model did not load. Check the container logs.";
+    }
+  } catch (e) {
+    $("dot").className = "dot down";
+    $("statusText").textContent = "Cannot reach the service.";
+  }
+}
+
+function showError(msg) {
+  $("result").innerHTML =
+    `<div class="panel error"><p class="verdict-label">Nothing returned</p><p class="verdict"></p></div>`;
+  $("result").querySelector(".verdict").textContent = msg;
+}
+
+function showResult(d) {
+  const rows = d.top_k.map(r => `
+    <div class="rank-row">
+      <div class="rank-head"><span></span><span>${(r.probability * 100).toFixed(1)}%</span></div>
+      <div class="bar"><i style="width:${Math.max(r.probability * 100, 1.5)}%"></i></div>
+    </div>`).join("");
+
+  $("result").innerHTML = `
+    <div class="panel">
+      <p class="verdict-label">Classified as</p>
+      <p class="verdict"></p>
+      <div class="rank">${rows}</div>
+      <p class="meta">Returned in ${d.latency_ms} ms. Ranking shows the model's top ${d.top_k.length} classes by probability.</p>
+    </div>`;
+
+  // Set label text via textContent so class names can't inject markup.
+  $("result").querySelector(".verdict").textContent = d.prediction;
+  const heads = $("result").querySelectorAll(".rank-head span:first-child");
+  d.top_k.forEach((r, i) => heads[i].textContent = r.label);
+}
