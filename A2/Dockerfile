@@ -59,4 +59,4 @@ USER appuser
 # =============================================================================
 # Execute the production Uvicorn ASGI server process using the required JSON array (exec form).
 # This gives the process PID 1 status to gracefully catch system SIGTERM events.
-CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 2>&1 | sed 's/0.0.0.0/127.0.0.1/g'"]
+CMD ["sh", "-c", "uvicorn app:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 2>&1 | sed -u 's/0.0.0.0/127.0.0.1/g'"]
