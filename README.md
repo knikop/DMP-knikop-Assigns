@@ -91,7 +91,7 @@ Once deployed, run a verification check to confirm that the live service respond
 curl "\$URL/health" 
 
 # Alternative PowerShell native check:
-# Invoke-RestMethod "\$URL/health"
+Invoke-RestMethod "\$URL/health"
 ```
 
 ##### **Error & Stress Handling Diagnostics**
