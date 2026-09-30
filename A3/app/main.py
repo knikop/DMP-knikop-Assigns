@@ -1,0 +1,40 @@
+"""
+A3 control center - FastAPI entry point.
+
+Routes (all JSON unless noted):
+  GET  /                               web UI (app/static/index.html)
+  GET  /metrics                        Prometheus scrape endpoint
+  GET  /api/state                      datasets, models, evaluations, drift, jobs, links
+  POST /api/datasets/{version}/build   background job: build + log dataset v1 / v2
+  GET  /api/datasets/{version}/examples  raw test examples for the prediction form
+  POST /api/models/import-a1           background job: register A1 model.pkl
+  POST /api/models/train               background job: train on a dataset version
+  POST /api/models/evaluate            background job: cross-evaluate every model
+  POST /api/drift/evaluate             background job: drift between two versions
+  POST /api/pipeline/run-all           background job: everything above, in order
+  GET  /api/jobs/{id}                  job status + log
+  POST /api/predict                    predict with a chosen model version
+  GET  /report                         latest drift report (HTML)
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from pydantic import BaseModel, Field
+
+# add app dependenciens
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("a3")
+STATIC_DIR = Path(__file__).parent / "static"
+
+# add async manager
+
+
+app = FastAPI(title="A3 Therapeutic Class Control Center", version="3.0.0", lifespan=lifespan)

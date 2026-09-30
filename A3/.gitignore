@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+
+# Generated data stays out of git; keep the folders
+workspace/*
+!workspace/raw/
+!workspace/a1/
+workspace/raw/*
+workspace/a1/*
+!workspace/raw/.gitkeep
+!workspace/a1/.gitkeep
