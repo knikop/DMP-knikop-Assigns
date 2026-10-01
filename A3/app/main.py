@@ -181,3 +181,27 @@ def drift(req: DriftRequest) -> Dict[str, Any]:
     return start_job(f"drift {req.reference} -> {req.current}",
                      lambda log: evaluate_drift(req.reference, req.current, log))
 
+
+@app.post("/api/pipeline/run-all")
+def run_all(req: RunAllRequest = RunAllRequest()) -> Dict[str, Any]:
+    def pipeline(log):
+        s = read_state()
+        for v in ("v1", "v2"):
+            if req.force or v not in s["datasets"]:
+                build_dataset_version(v, log)
+            else:
+                log(f"Dataset {v} already built, skipping")
+        s = read_state()
+        trained_on = {m["dataset_version"] for m in s["models"].values()}
+        if req.force or "v1" not in trained_on:
+            if config.A1_BUNDLE.exists():
+                import_a1_model(log)
+            else:
+                log("No A1 bundle in workspace/a1/: retraining the A1 recipe on v1 instead")
+                train_model("v1", log)
+        if req.force or "v2" not in trained_on:
+            train_model("v2", log)
+        evaluate_all(log)
+        evaluate_drift("v1", "v2", log)
+        return {"message": "Pipeline complete"}
+    return start_job("run full pipeline", pipeline)
