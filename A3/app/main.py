@@ -170,3 +170,14 @@ def evaluate() -> Dict[str, Any]:
     return start_job("cross-evaluate models", evaluate_all)
 
 
+@app.post("/api/drift/evaluate")
+def drift(req: DriftRequest) -> Dict[str, Any]:
+    _check_version(req.reference)
+    _check_version(req.current)
+    have = read_state()["datasets"]
+    for v in (req.reference, req.current):
+        if v not in have:
+            raise HTTPException(400, f"Build dataset {v} first.")
+    return start_job(f"drift {req.reference} -> {req.current}",
+                     lambda log: evaluate_drift(req.reference, req.current, log))
+
