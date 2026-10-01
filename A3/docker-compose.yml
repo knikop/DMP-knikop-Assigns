@@ -1,0 +1,83 @@
+# A3 stack: control center (FastAPI) + MLflow + Prometheus + Grafana
+# Start:  docker compose up --build
+# Wipe MLflow/Prometheus/Grafana data:  docker compose down -v
+
+services:
+  control:
+    build: .
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000        # container-to-container
+      MLFLOW_BROWSER_URL: http://localhost:5000       # links shown in the UI
+      GRAFANA_BROWSER_URL: http://localhost:3000
+      PROMETHEUS_BROWSER_URL: http://localhost:9090
+      PSI_THRESHOLD: "0.20"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./workspace:/app/workspace                    # raw CSV, A1 bundle, dataset versions, state
+    ports:
+      - "8000:8000"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.17.2
+    # --serve-artifacts + --artifacts-destination: clients upload artifacts THROUGH
+    # the server, so models land in the mlflow-data volume and show in the UI.
+    # (A plain local --default-artifact-root would make the control container
+    # write artifacts into its own filesystem instead.)
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow/mlflow.db
+      - --serve-artifacts
+      - --artifacts-destination
+      - /mlflow/artifacts
+    volumes:
+      - mlflow-data:/mlflow
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  prometheus:
+    image: prom/prometheus:v2.53.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - control
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/a3_dashboard.json
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  mlflow-data:
+  prometheus-data:
+  grafana-data:
