@@ -100,3 +100,21 @@ def report() -> HTMLResponse:
         raise HTTPException(404, "Run a drift evaluation first.")
     return HTMLResponse(path.read_text(encoding="utf-8"))
 
+
+# -----------------------------------------------------------------------------
+# State and jobs
+# -----------------------------------------------------------------------------
+@app.get("/api/state")
+def state() -> Dict[str, Any]:
+    s = read_state()
+    for m in s["datasets"].values():
+        m.pop("class_share", None)  # keep the payload small; Grafana has it
+    return {
+        **s,
+        "available_versions": {k: v["title"] for k, v in config.DATASET_VERSIONS.items()},
+        "inputs": {"raw_csv": config.RAW_CSV.exists(), "a1_bundle": config.A1_BUNDLE.exists()},
+        "registered_model": config.REGISTERED_MODEL,
+        "links": {"mlflow": config.MLFLOW_BROWSER_URL, "grafana": config.GRAFANA_BROWSER_URL,
+                  "prometheus": config.PROMETHEUS_BROWSER_URL},
+        "jobs": list_jobs(5),
+    }
