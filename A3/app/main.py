@@ -150,3 +150,10 @@ def dataset_examples(version: str) -> Dict[str, Any]:
         raise HTTPException(404, str(exc)) from exc
 
 
+@app.post("/api/models/import-a1")
+def import_a1() -> Dict[str, Any]:
+    if "v1" not in read_state()["datasets"]:
+        raise HTTPException(400, "Build dataset v1 first: the A1 model is evaluated on it.")
+    return start_job("register A1 model", import_a1_model)
+
+
