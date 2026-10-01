@@ -135,3 +135,7 @@ def _check_version(version: str) -> None:
 # -----------------------------------------------------------------------------
 # Workflow endpoints (each starts a background job)
 # -----------------------------------------------------------------------------
+@app.post("/api/datasets/{version}/build")
+def build_dataset(version: str) -> Dict[str, Any]:
+    _check_version(version)
+    return start_job(f"build dataset {version}", lambda log: build_dataset_version(version, log))
