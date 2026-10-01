@@ -103,4 +103,11 @@ Features automated validation fallback mechanisms. Submitting empty text payload
 * **Performance:** Reports a **test accuracy reading of 89%**, matching local evaluation expectations.
 
 ### [A3 — Dashboarding](/A3)
-*Planned.*
+
+This project extends the A1 therapeutic class classifier (TF-IDF + Logistic Regression on drug monograph text) and the A2 FastAPI service into a monitored ML workflow:
+
+- **Dataset versioning** in MLflow: `medicine_v1` (the A1 data) and `medicine_v2` (a drifted feed).
+- **Model versioning** in the MLflow Model Registry: `therapeutic_class_clf` version 1 (the real A1 `model.pkl`) and version 2 (retrained on v2).
+- **A control center** (FastAPI) with dataset and model version selectors, a prediction interface, metric charts and model comparison charts.
+- **A Grafana dashboard** fed by Prometheus: dataset statistics, model performance, drift indicators and live serving metrics.
+
