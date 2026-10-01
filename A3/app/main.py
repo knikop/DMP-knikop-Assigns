@@ -55,6 +55,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="A3 Therapeutic Class Control Center", version="3.0.0", lifespan=lifespan)
 
+
 # -----------------------------------------------------------------------------
 # Schemas
 # -----------------------------------------------------------------------------
@@ -76,4 +77,26 @@ class PredictRequest(BaseModel):
     text: str = Field(..., min_length=1, description="Clinical monograph text")
     brand_text: str = ""
     top_k: int = Field(3, ge=1, le=10)
+
+
+# -----------------------------------------------------------------------------
+# Pages and metrics
+# -----------------------------------------------------------------------------
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    monitoring.sync_if_changed()
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+@app.get("/report", response_class=HTMLResponse)
+def report() -> HTMLResponse:
+    path = config.REPORTS_DIR / "latest.html"
+    if not path.exists():
+        raise HTTPException(404, "Run a drift evaluation first.")
+    return HTMLResponse(path.read_text(encoding="utf-8"))
 
