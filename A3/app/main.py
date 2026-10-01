@@ -164,3 +164,9 @@ def train(req: TrainRequest) -> Dict[str, Any]:
         raise HTTPException(400, f"Build dataset {req.dataset_version} first.")
     return start_job(f"train on {req.dataset_version}", lambda log: train_model(req.dataset_version, log))
 
+
+@app.post("/api/models/evaluate")
+def evaluate() -> Dict[str, Any]:
+    return start_job("cross-evaluate models", evaluate_all)
+
+
