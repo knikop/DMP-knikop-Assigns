@@ -28,13 +28,29 @@ from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
-# add app dependenciens
+from app import config, monitoring
+from app.datasets import build_dataset_version, load_examples
+from app.drift import evaluate_drift
+from app.models import (evaluate_all, import_a1_model, model_version_or_champion,
+                        predict as model_predict, train_model)
+from app.preprocessing import warm_up
+from app.state import JOBS, ensure_dirs, list_jobs, read_state, start_job
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("a3")
 STATIC_DIR = Path(__file__).parent / "static"
 
-# add async manager
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    ensure_dirs()
+    monitoring.sync_from_state()  # rebuild gauges after a restart
+    try:
+        warm_up()
+        log.info("spaCy pipeline warm")
+    except Exception as exc:
+        log.error("spaCy warm-up failed: %s", exc)
+    yield
 
 
 app = FastAPI(title="A3 Therapeutic Class Control Center", version="3.0.0", lifespan=lifespan)
