@@ -233,3 +233,6 @@ def predict(req: PredictRequest) -> Dict[str, Any]:
              result["confidence"], result["latency_ms"])
     return result
 
+
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
