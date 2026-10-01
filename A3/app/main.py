@@ -157,3 +157,10 @@ def import_a1() -> Dict[str, Any]:
     return start_job("register A1 model", import_a1_model)
 
 
+@app.post("/api/models/train")
+def train(req: TrainRequest) -> Dict[str, Any]:
+    _check_version(req.dataset_version)
+    if req.dataset_version not in read_state()["datasets"]:
+        raise HTTPException(400, f"Build dataset {req.dataset_version} first.")
+    return start_job(f"train on {req.dataset_version}", lambda log: train_model(req.dataset_version, log))
+
