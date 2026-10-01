@@ -210,3 +210,26 @@ def run_all(req: RunAllRequest = RunAllRequest()) -> Dict[str, Any]:
 # -----------------------------------------------------------------------------
 # Prediction
 # -----------------------------------------------------------------------------
+@app.post("/api/predict")
+def predict(req: PredictRequest) -> Dict[str, Any]:
+    try:
+        version = model_version_or_champion(req.model_version)
+    except RuntimeError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    try:
+        with monitoring.LATENCY.labels(version).time():
+            result = model_predict(version, req.text, req.brand_text, req.top_k)
+    except ValueError as exc:
+        monitoring.PREDICTIONS.labels(version, "rejected").inc()
+        raise HTTPException(422, str(exc)) from exc
+    except Exception as exc:
+        monitoring.PREDICTIONS.labels(version, "error").inc()
+        log.exception("Prediction failed")
+        raise HTTPException(500, f"Prediction failed: {exc}") from exc
+    monitoring.PREDICTIONS.labels(version, "success").inc()
+    monitoring.PREDICTED_CLASS.labels(version, result["prediction"]).inc()
+    monitoring.CONFIDENCE.labels(version).observe(result["confidence"])
+    log.info("predict v%s | %s p=%.3f | %sms", version, result["prediction"],
+             result["confidence"], result["latency_ms"])
+    return result
+
