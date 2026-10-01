@@ -54,3 +54,26 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="A3 Therapeutic Class Control Center", version="3.0.0", lifespan=lifespan)
+
+# -----------------------------------------------------------------------------
+# Schemas
+# -----------------------------------------------------------------------------
+class TrainRequest(BaseModel):
+    dataset_version: str = Field("v2", description="Dataset version to train on")
+
+
+class DriftRequest(BaseModel):
+    reference: str = "v1"
+    current: str = "v2"
+
+
+class RunAllRequest(BaseModel):
+    force: bool = Field(False, description="Rebuild/retrain even if versions already exist")
+
+
+class PredictRequest(BaseModel):
+    model_version: Optional[str] = Field(None, description="Registry version; defaults to the champion")
+    text: str = Field(..., min_length=1, description="Clinical monograph text")
+    brand_text: str = ""
+    top_k: int = Field(3, ge=1, le=10)
+
