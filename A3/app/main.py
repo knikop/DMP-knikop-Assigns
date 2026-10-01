@@ -139,3 +139,14 @@ def _check_version(version: str) -> None:
 def build_dataset(version: str) -> Dict[str, Any]:
     _check_version(version)
     return start_job(f"build dataset {version}", lambda log: build_dataset_version(version, log))
+
+
+@app.get("/api/datasets/{version}/examples")
+def dataset_examples(version: str) -> Dict[str, Any]:
+    _check_version(version)
+    try:
+        return {"version": version, "examples": load_examples(version)}
+    except FileNotFoundError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
