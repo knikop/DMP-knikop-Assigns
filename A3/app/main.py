@@ -205,3 +205,8 @@ def run_all(req: RunAllRequest = RunAllRequest()) -> Dict[str, Any]:
         evaluate_drift("v1", "v2", log)
         return {"message": "Pipeline complete"}
     return start_job("run full pipeline", pipeline)
+
+
+# -----------------------------------------------------------------------------
+# Prediction
+# -----------------------------------------------------------------------------
