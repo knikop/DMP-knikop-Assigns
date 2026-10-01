@@ -131,3 +131,7 @@ def _check_version(version: str) -> None:
     if version not in config.DATASET_VERSIONS:
         raise HTTPException(400, f"Unknown dataset version '{version}'. Use one of {list(config.DATASET_VERSIONS)}.")
 
+
+# -----------------------------------------------------------------------------
+# Workflow endpoints (each starts a background job)
+# -----------------------------------------------------------------------------
