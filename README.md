@@ -102,5 +102,5 @@ Features automated validation fallback mechanisms. Submitting empty text payload
 * **Initialization:** The classification model successfully compiled, initialized, and loaded into Cloud Run's memory correctly.
 * **Performance:** Reports a **test accuracy reading of 89%**, matching local evaluation expectations.
 
-### A3 — Dashboarding
+### [A3 — Dashboarding](/A3)
 *Planned.*
