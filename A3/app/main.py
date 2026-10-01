@@ -118,3 +118,11 @@ def state() -> Dict[str, Any]:
                   "prometheus": config.PROMETHEUS_BROWSER_URL},
         "jobs": list_jobs(5),
     }
+
+
+@app.get("/api/jobs/{job_id}")
+def job(job_id: str) -> Dict[str, Any]:
+    if job_id not in JOBS:
+        raise HTTPException(404, "Unknown job")
+    return JOBS[job_id]
+
