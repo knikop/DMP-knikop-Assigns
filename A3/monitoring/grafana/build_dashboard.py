@@ -104,3 +104,122 @@ Read it top to bottom. **Dataset statistics** show what changed in the data. **M
 <span style="color:#0f4c5c">&#9632;</span> v1 &nbsp; <span style="color:#b7791f">&#9632;</span> v2"""
 
 
+def build():
+    p = []
+    p.append(text("The story", STORY, 0, 0, 24, 6))
+
+    # ------------------------------------------------ Dataset statistics
+    p.append(row("Dataset statistics", 6))
+    p.append(stat("Dataset versions", [target("a3_dataset_versions_total", "versions", True)], 0, 7, 4, 5))
+    p.append(stat("Classes in $dataset_version", [target('a3_dataset_classes{dataset_version="$dataset_version"}', "classes", True)], 4, 7, 4, 5))
+    p.append(stat("Generics in $dataset_version", [target('a3_dataset_generics{dataset_version="$dataset_version"}', "generics", True)], 8, 7, 4, 5))
+    p.append(bargauge("Rows per dataset version", [target("a3_dataset_rows", "{{dataset_version}}", True)],
+                      12, 7, 6, 5, overrides=version_colors(),
+                      description="Same rows in both versions: the drift is in the text, not the sample."))
+    p.append(bargauge("Mean tokens per document", [target("a3_dataset_mean_tokens", "{{dataset_version}}", True)],
+                      18, 7, 6, 5, decimals=0, overrides=version_colors(),
+                      description="Lemmatized tokens per brand row. v2 documents are much shorter."))
+    p.append(bargauge("Top 15 classes by share of rows ($dataset_version)",
+                      [target('topk(15, a3_dataset_class_share{dataset_version="$dataset_version"})', "{{label}}", True)],
+                      0, 12, 14, 11, unit="percentunit", decimals=1, mx=None,
+                      description="Class imbalance explains why macro-F1 sits below accuracy."))
+    p.append(bargauge("Rows per split ($dataset_version)",
+                      [target('a3_dataset_split_rows{dataset_version="$dataset_version"}', "{{split}}", True)],
+                      14, 12, 10, 5, decimals=0,
+                      description="Grouped split on Generic_URL: no generic appears in two splits."))
+    p.append(stat("Median tokens per document",
+                  [target("a3_dataset_median_tokens", "{{dataset_version}}", True)],
+                  14, 17, 10, 6, decimals=0, overrides=version_colors(), color_mode="background"))
+
+    # ------------------------------------------------ Model performance
+    p.append(row("Model performance", 23))
+    p.append(stat("Champion model version", [target("a3_champion_model_version", "champion", True)], 0, 24, 4, 6,
+                  description="Registry version holding the 'champion' alias: best macro-F1 on the newest dataset."))
+    p.append(stat("Registered model versions", [target("a3_model_versions_total", "versions", True)], 4, 24, 4, 6))
+    p.append(bargauge("Test macro-F1: every model on every dataset",
+                      [target('a3_model_metric{split="test",metric="macro_f1"}',
+                              "version {{model_version}} (trained on {{trained_on}}) on {{eval_dataset}}", True)],
+                      8, 24, 16, 6, decimals=3, mx=1, steps=F1_STEPS,
+                      description="Rows where the model was trained on one version and scored on the other show the cost of drift."))
+    for i, (metric, name, unit) in enumerate((("accuracy", "Test accuracy", "percentunit"),
+                                              ("macro_f1", "Test macro-F1", "none"),
+                                              ("mean_confidence", "Mean top-1 confidence", "percentunit"))):
+        p.append(bargauge(f"{name} on $dataset_version",
+                          [target(f'a3_model_metric{{split="test",metric="{metric}",eval_dataset="$dataset_version"}}',
+                                  "version {{model_version}} (trained on {{trained_on}})", True)],
+                          i * 8, 30, 8, 7, unit=unit, decimals=3 if unit == "none" else 1, mx=1,
+                          overrides=version_colors(), color_mode="fixed"))
+
+    # ------------------------------------------------ Drift indicators
+    p.append(row("Drift indicators", 37))
+    p.append(stat("Drift status", [target("a3_drift_breach", "status", True)], 0, 38, 6, 6,
+                  steps=[("green", None), ("red", 1)], color_mode="background",
+                  mappings=[{"type": "value", "options": {
+                      "0": {"text": "No breach", "color": "green", "index": 0},
+                      "1": {"text": "DRIFT BREACH", "color": "red", "index": 1}}}]))
+    p.append(stat("Largest PSI", [target("a3_drift_max_psi", "max PSI", True)], 6, 38, 5, 6,
+                  decimals=3, steps=PSI_STEPS,
+                  description="PSI < 0.10 stable, 0.10 to 0.20 moderate, > 0.20 significant."))
+    p.append(stat("PSI threshold", [target("a3_drift_threshold", "threshold", True)], 11, 38, 3, 6, decimals=2))
+    p.append(bargauge("PSI by signal", [target("a3_drift_psi", "{{feature}}", True)], 14, 38, 10, 6,
+                      decimals=3, steps=PSI_STEPS, mx=1,
+                      description="Bars are capped at 1; very large PSI values mean the distributions barely overlap."))
+    p.append(bargauge("KS statistic by signal", [target('a3_drift_ks{feature!="label"}', "{{feature}}", True)],
+                      0, 44, 8, 6, decimals=3, mx=1, steps=[("green", None), ("#e0b400", 0.1), ("red", 0.3)]))
+    p.append(bargauge("Jensen-Shannon divergence by signal", [target("a3_drift_js", "{{feature}}", True)],
+                      8, 44, 8, 6, decimals=3, mx=1, steps=[("green", None), ("#e0b400", 0.05), ("red", 0.1)]))
+    p.append(stat("Document length: reference vs current",
+                  [target('a3_drift_feature_mean{feature="n_tokens"}', "{{side}}", True)],
+                  16, 44, 8, 6, decimals=0,
+                  description="Mean tokens per test document in the reference (v1) and current (v2) data."))
+    p.append(timeseries("PSI over time", [target("a3_drift_psi", "{{feature}}")], 0, 50, 24, 7,
+                        steps=[("transparent", None), ("red", 0.2)], threshold_line=True,
+                        description="Each drift evaluation updates these values; the red band is the breach zone."))
+
+    # ------------------------------------------------ Live serving
+    p.append(row("Live serving", 57))
+    p.append(timeseries("Predictions per minute",
+                        [target('sum by (model_version) (rate(a3_predictions_total{status="success"}[5m])) * 60',
+                                "version {{model_version}}")], 0, 58, 6, 7, unit="short"))
+    p.append(timeseries("p95 prediction latency",
+                        [target("histogram_quantile(0.95, sum by (le, model_version) (rate(a3_prediction_latency_seconds_bucket[5m])))",
+                                "version {{model_version}}")], 6, 58, 6, 7, unit="s"))
+    p.append(timeseries("Median prediction confidence",
+                        [target("histogram_quantile(0.5, sum by (le, model_version) (rate(a3_prediction_confidence_bucket[5m])))",
+                                "version {{model_version}}")], 12, 58, 6, 7, unit="percentunit"))
+    p.append(bargauge("Most predicted classes",
+                      [target("topk(8, sum by (label) (a3_predicted_class_total))", "{{label}}", True)],
+                      18, 58, 6, 7, decimals=0))
+
+    return {
+        "id": None,
+        "uid": "a3-therapeutic",
+        "title": "A3 Therapeutic class monitoring",
+        "description": "Dataset versions, model versions and drift for the therapeutic class classifier.",
+        "tags": ["a3", "mlflow", "drift", "therapeutic-class"],
+        "timezone": "browser",
+        "editable": True,
+        "graphTooltip": 1,
+        "schemaVersion": 39,
+        "version": 1,
+        "refresh": "10s",
+        "time": {"from": "now-1h", "to": "now"},
+        "annotations": {"list": []},
+        "templating": {"list": [{
+            "name": "dataset_version", "label": "Dataset version", "type": "query",
+            "datasource": DS,
+            "definition": "label_values(a3_dataset_rows, dataset_version)",
+            "query": {"query": "label_values(a3_dataset_rows, dataset_version)",
+                      "refId": "PrometheusVariableQueryEditor-VariableQuery"},
+            "refresh": 2, "sort": 1, "includeAll": False, "multi": False, "hide": 0,
+            "current": {}, "options": [],
+        }]},
+        "panels": p,
+    }
+
+
+if __name__ == "__main__":
+    out = Path(__file__).parent / "dashboards" / "a3_dashboard.json"
+    out.write_text(json.dumps(build(), indent=2), encoding="utf-8")
+    print(f"Wrote {out}")
+
