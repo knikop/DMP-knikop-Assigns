@@ -4,7 +4,7 @@ Step 2 - Model versioning with the MLflow Model Registry.
 All versions live under ONE registered model, "therapeutic_class_clf", so the
 registry shows Version 1, Version 2, ... side by side.
 
-  import_a1_model()      -> registers your real A1 model.pkl (TF-IDF + LogReg,
+  import_a1_model()      -> registers A1 model.pkl (TF-IDF + LogReg,
                             C=3) as a sklearn Pipeline, evaluated on dataset v1.
   train_model(version)   -> trains the same A1 recipe on any dataset version.
   evaluate_all()         -> scores every model on every dataset's test split,
@@ -12,7 +12,7 @@ registry shows Version 1, Version 2, ... side by side.
                             "champion" alias to the best model on the newest data.
   predict()              -> loads models:/therapeutic_class_clf/<version>.
 
-Why a Pipeline: mlflow.sklearn.log_model needs a sklearn estimator, and your A2
+Why a Pipeline: mlflow.sklearn.log_model needs a sklearn estimator, and A2
 bundle is a dict. TfidfVectorizer + LogisticRegression in a Pipeline trained on
 string labels removes the need for a separate LabelEncoder.
 """
@@ -166,3 +166,27 @@ def _log_and_register(pipe: Pipeline, dataset_version: str, source: str,
                                      "dataset_version": dataset_version, "split": "test", **test_m})
     update_state(_save)
     return manifest
+
+
+def import_a1_model(log: Log) -> Dict[str, Any]:
+    if not config.A1_BUNDLE.exists():
+        raise FileNotFoundError(
+            f"A1 bundle not found at {config.A1_BUNDLE}. Copy models/model.pkl from A1/A2 into workspace/a1/.")
+    bundle = joblib.load(config.A1_BUNDLE)
+    pipe = a1_bundle_to_pipeline(bundle)
+    meta = bundle.get("meta", {})
+    log(f"Loaded A1 bundle: {len(pipe.classes_)} classes, "
+        f"A1 reported test accuracy {meta.get('test_accuracy', float('nan')):.4f}")
+    manifest = _log_and_register(
+        pipe, "v1", "A1 bundle (model.pkl)", 0.0,
+        {"a1_reported_test_accuracy": meta.get("test_accuracy"),
+         "a1_reported_test_macro_f1": meta.get("test_macro_f1"),
+         "a1_sklearn_version": meta.get("sklearn_version")}, log)
+    gap = abs(manifest["test"]["accuracy"] - float(meta.get("test_accuracy", manifest["test"]["accuracy"])))
+    if gap > 0.002:
+        log(f"WARNING: test accuracy differs from A1 by {gap:.4f}. The rebuilt v1 split may "
+            "not match A1 exactly (check the raw CSV is the same file).")
+    else:
+        log("Rebuilt v1 test split reproduces the A1 test accuracy.")
+    return manifest
+

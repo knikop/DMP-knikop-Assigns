@@ -1,7 +1,7 @@
 """
 Step 3 - Drift indicators for text data.
 
-PSI / KS / JS need numbers, and your inputs are documents, so drift is measured
+PSI / KS / JS need numbers, and inputs are documents, so drift is measured
 on four signals derived from the text (reference test split vs current test split):
 
   n_tokens     document length after lemmatization     -> covariate drift
