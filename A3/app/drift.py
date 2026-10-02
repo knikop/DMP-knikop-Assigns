@@ -48,3 +48,15 @@ def _binned(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> Tuple
 def psi_from_probs(expected: np.ndarray, actual: np.ndarray) -> float:
     return float(np.sum((actual - expected) * np.log(actual / expected)))
 
+
+def numeric_drift(reference: np.ndarray, current: np.ndarray) -> Dict[str, float]:
+    expected, actual = _binned(reference, current)
+    ks, p = ks_2samp(reference, current)
+    return {
+        "psi": psi_from_probs(expected, actual),
+        "ks": float(ks),
+        "ks_pvalue": float(p),
+        "js": float(jensenshannon(expected, actual, base=2) ** 2),
+        "reference_mean": float(np.mean(reference)),
+        "current_mean": float(np.mean(current)),
+    }
