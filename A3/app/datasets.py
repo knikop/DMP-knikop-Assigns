@@ -231,3 +231,10 @@ def load_examples(version: str) -> List[Dict[str, Any]]:
         raise FileNotFoundError(f"Dataset {version} has not been built yet.")
     return json.loads(path.read_text(encoding="utf-8"))
 
+
+def mlflow_dataset(frame: pd.DataFrame, version: str):
+    """Re-create the MLflow dataset object so training/eval runs link to the same digest."""
+    return mlflow.data.from_pandas(
+        frame, source=str(dataset_dir(version) / "data.csv.gz"),
+        name=dataset_name(version), targets="label")
+
