@@ -25,3 +25,7 @@ def target(expr, legend="", instant=False, ref="A"):
     if instant:
         t.update({"instant": True, "range": False})
     return t
+
+def thresholds(*steps):
+    return {"mode": "absolute", "steps": [{"color": c, "value": v} for c, v in steps]}
+
