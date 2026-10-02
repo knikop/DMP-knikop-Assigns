@@ -30,3 +30,11 @@ from app.preprocessing import clean_text, lemmatize_batch
 from app.state import now, update_state
 
 Log = Callable[[str], None]
+
+def dataset_dir(version: str):
+    return config.DATASETS_DIR / f"medicine_{version}"
+
+
+def dataset_name(version: str) -> str:
+    return f"medicine_{version}"
+
