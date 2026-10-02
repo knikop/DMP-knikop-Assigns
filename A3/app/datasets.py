@@ -215,3 +215,11 @@ def build_dataset_version(version: str, log: Log) -> Dict[str, Any]:
     update_state(_save)
     return {k: v for k, v in manifest.items() if k != "class_share"}
 
+
+def load_dataset(version: str) -> pd.DataFrame:
+    path = dataset_dir(version) / "data.csv.gz"
+    if not path.exists():
+        raise FileNotFoundError(f"Dataset {version} has not been built yet.")
+    df = pd.read_csv(path, keep_default_na=False)
+    df["n_tokens"] = pd.to_numeric(df["n_tokens"])
+    return df
