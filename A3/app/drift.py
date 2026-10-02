@@ -85,3 +85,80 @@ def _reference_model_version(reference: str) -> Optional[str]:
         return min(trained_on_ref, key=int)
     return min(models, key=int) if models else None
 
+
+def evaluate_drift(reference: str, current: str, log: Log) -> Dict[str, Any]:
+    ref_all, cur_all = load_dataset(reference), load_dataset(current)
+    ref = ref_all[ref_all["split"] == "test"]
+    cur = cur_all[cur_all["split"] == "test"]
+    log(f"Comparing {reference} (reference, {len(ref)} test rows) vs {current} (current, {len(cur)} rows)")
+
+    features: Dict[str, Dict[str, float]] = {}
+    features["n_tokens"] = numeric_drift(ref["n_tokens"].to_numpy(float), cur["n_tokens"].to_numpy(float))
+
+    model_version = _reference_model_version(reference)
+    if model_version:
+        pipe = get_model(model_version)
+        vocab = pipe.named_steps["tfidf"].vocabulary_
+
+        def oov(texts: pd.Series) -> np.ndarray:
+            out = []
+            for t in texts:
+                toks = t.split()
+                out.append(sum(w not in vocab for w in toks) / max(len(toks), 1))
+            return np.asarray(out)
+
+        features["oov_rate"] = numeric_drift(oov(ref["clean_text"]), oov(cur["clean_text"]))
+        features["confidence"] = numeric_drift(
+            pipe.predict_proba(ref["clean_text"]).max(axis=1),
+            pipe.predict_proba(cur["clean_text"]).max(axis=1))
+        log(f"OOV and confidence measured with model v{model_version}")
+    else:
+        log("No model registered yet: skipping oov_rate and confidence drift")
+
+    features["label"] = categorical_drift(ref["label"], cur["label"])
+
+    worst = max(features, key=lambda f: features[f]["psi"])
+    breach = features[worst]["psi"] > config.PSI_THRESHOLD
+    for name, f in features.items():
+        log(f"{name:11s} PSI {f['psi']:.3f} | KS {f['ks']:.3f} | JS {f['js']:.3f} | "
+            f"mean {f['reference_mean']:.3f} -> {f['current_mean']:.3f}")
+
+    result = {
+        "reference": reference,
+        "current": current,
+        "reference_model_version": model_version,
+        "threshold": config.PSI_THRESHOLD,
+        "features": features,
+        "worst_feature": worst,
+        "max_psi": features[worst]["psi"],
+        "breach": bool(breach),
+        "evaluated_at": now(),
+    }
+
+    config.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    (config.REPORTS_DIR / "latest.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    (config.REPORTS_DIR / "latest.html").write_text(report_html(result), encoding="utf-8")
+
+    mlflow.set_tracking_uri(config.MLFLOW_URI)
+    mlflow.set_experiment(config.DRIFT_EXPERIMENT)
+    with mlflow.start_run(run_name=f"drift-{reference}-to-{current}{'-BREACH' if breach else ''}") as run:
+        mlflow.set_tags({"reference": reference, "current": current, "breach": str(breach)})
+        mlflow.log_input(mlflow_dataset(ref_all, reference), context="drift_reference")
+        mlflow.log_input(mlflow_dataset(cur_all, current), context="drift_current")
+        mlflow.log_params({"reference": reference, "current": current,
+                           "threshold": config.PSI_THRESHOLD,
+                           "reference_model_version": model_version or "none"})
+        for name, f in features.items():
+            mlflow.log_metrics({f"{name}_{k}": v for k, v in f.items()})
+        mlflow.log_metric("max_psi", result["max_psi"])
+        mlflow.log_metric("breach", int(breach))
+        mlflow.log_artifact(str(config.REPORTS_DIR / "latest.html"), artifact_path="drift_report")
+    result["mlflow_run_id"] = run.info.run_id
+    result["mlflow_experiment_id"] = run.info.experiment_id
+    log(f"{'BREACH' if breach else 'No breach'}: worst signal {worst} (PSI {result['max_psi']:.3f})")
+
+    def _save(state: Dict[str, Any]) -> None:
+        state["drift"] = result
+    update_state(_save)
+    return result
+
