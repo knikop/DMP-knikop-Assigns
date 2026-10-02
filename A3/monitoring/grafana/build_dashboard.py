@@ -95,3 +95,12 @@ def timeseries(title, targets, x, y, w, h, unit="none", steps=None, threshold_li
                         "tooltip": {"mode": "multi", "sort": "desc"}}}
 
 
+PSI_STEPS = [("green", None), ("#e0b400", 0.1), ("red", 0.2)]
+F1_STEPS = [("red", None), ("#e0b400", 0.5), ("green", 0.7)]
+
+STORY = """**What this dashboard shows.** Dataset **v1** reproduces the A1 data: every brand row, labelled with one of the kept therapeutic classes, with all five clinical sections of the monograph. Dataset **v2** keeps the same rows, labels and train/val/test split, but only *Indications* and *Dosage & Administration* survive, as if the data came from a leaner source.
+
+Read it top to bottom. **Dataset statistics** show what changed in the data. **Model performance** shows what that change cost each registered model version, and whether retraining on v2 recovers it. **Drift indicators** show whether monitoring would have caught the change before accuracy fell. **Live serving** tracks predictions made from the control center at http://localhost:8000.
+<span style="color:#0f4c5c">&#9632;</span> v1 &nbsp; <span style="color:#b7791f">&#9632;</span> v2"""
+
+
