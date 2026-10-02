@@ -88,3 +88,7 @@ def _registry_version_for_run(run_id: str) -> str:
             return str(mv.version)
     raise RuntimeError("Registered model version not found for run " + run_id)
 
+
+# -----------------------------------------------------------------------------
+# Register a model version (shared by A1 import and training)
+# -----------------------------------------------------------------------------
