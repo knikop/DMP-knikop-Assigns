@@ -61,3 +61,23 @@ def stat(title, targets, x, y, w, h, unit="none", decimals=None, steps=None, map
                         "justifyMode": "auto", "orientation": "auto", "wideLayout": True,
                         "showPercentChange": False}}
 
+
+def bargauge(title, targets, x, y, w, h, unit="none", decimals=None, mn=0, mx=None, steps=None,
+             overrides=None, description="", color_mode="thresholds"):
+    d = {"unit": unit, "min": mn, "color": {"mode": color_mode},
+         "thresholds": thresholds(*(steps or [("#0f4c5c", None)]))}
+    if color_mode == "fixed":
+        d["color"]["fixedColor"] = "#5b6b70"
+    if mx is not None:
+        d["max"] = mx
+    if decimals is not None:
+        d["decimals"] = decimals
+    return {"id": nid(), "type": "bargauge", "title": title, "description": description, "datasource": DS,
+            "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
+            "fieldConfig": {"defaults": d, "overrides": overrides or []},
+            "options": {"orientation": "horizontal", "displayMode": "basic", "valueMode": "color",
+                        "namePlacement": "left", "showUnfilled": True, "sizing": "auto",
+                        "minVizHeight": 16, "minVizWidth": 8, "maxVizHeight": 300,
+                        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}
+
+
