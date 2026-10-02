@@ -159,3 +159,59 @@ def build_dataset_version(version: str, log: Log) -> Dict[str, Any]:
         "split_rows": {k: int(v) for k, v in split_rows.items()},
         "split_generics": {k: len(v) for k, v in parts.items()},
     }
+
+    # ---------------- MLflow: one run per dataset version ----------------
+    mlflow.set_tracking_uri(config.MLFLOW_URI)
+    mlflow.set_experiment(config.DATASET_EXPERIMENT)
+    ml_dataset = mlflow.data.from_pandas(
+        frame, source=str(data_path), name=dataset_name(version), targets="label")
+    with mlflow.start_run(run_name=f"dataset-{version}") as run:
+        mlflow.set_tags({
+            "dataset_name": dataset_name(version),
+            "dataset_version": version,
+            "parent_version": spec["parent"] or "none",
+            "mlflow.note.content": spec["description"],
+        })
+        mlflow.log_input(ml_dataset, context="dataset_version")
+        mlflow.log_params({
+            "version": version,
+            "title": spec["title"],
+            "generic_text_columns": ", ".join(spec["generic_cols"]),
+            "brand_text_columns": ", ".join(config.BRAND_TEXT_COLS),
+            "min_generics": config.MIN_GENERICS,
+            "split": "grouped on Generic_URL, 70/15/15, stratified, seed 42",
+            "source_file": config.RAW_CSV.name,
+        })
+        mlflow.log_metrics({
+            "rows": stats["rows"], "generics": stats["generics"], "classes": stats["classes"],
+            "mean_tokens": stats["mean_tokens"], "median_tokens": stats["median_tokens"],
+            "mean_raw_chars": stats["mean_raw_chars"], "majority_share": stats["majority_share"],
+            **{f"rows_{k}": v for k, v in stats["split_rows"].items()},
+        })
+        manifest = {
+            "version": version,
+            "name": dataset_name(version),
+            "title": spec["title"],
+            "description": spec["description"],
+            "parent": spec["parent"],
+            "generic_cols": spec["generic_cols"],
+            "path": str(data_path),
+            "digest": ml_dataset.digest,
+            "created_at": now(),
+            "mlflow_run_id": run.info.run_id,
+            "mlflow_experiment": config.DATASET_EXPERIMENT,
+            "mlflow_experiment_id": run.info.experiment_id,
+            "stats": stats,
+            "class_share": dict(zip(class_dist["label"], class_dist["share"].round(5))),
+        }
+        (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        mlflow.log_artifact(str(out / "manifest.json"), artifact_path="dataset")
+        mlflow.log_artifact(str(out / "class_distribution.csv"), artifact_path="dataset")
+        mlflow.log_artifact(str(out / "examples.json"), artifact_path="dataset")
+    log(f"Logged {dataset_name(version)} to MLflow (digest {ml_dataset.digest}, run {run.info.run_id[:8]})")
+
+    def _save(state: Dict[str, Any]) -> None:
+        state["datasets"][version] = manifest
+    update_state(_save)
+    return {k: v for k, v in manifest.items() if k != "class_share"}
+
