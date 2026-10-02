@@ -32,3 +32,15 @@ from app.state import now, read_state, update_state
 
 Log = Callable[[str], None]
 EPS = 1e-6
+
+
+def _binned(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> Tuple[np.ndarray, np.ndarray]:
+    edges = np.unique(np.quantile(reference, np.linspace(0, 1, bins + 1)))
+    if len(edges) < 3:  # near-constant reference: fall back to equal-width bins
+        lo, hi = min(reference.min(), current.min()), max(reference.max(), current.max())
+        edges = np.linspace(lo, hi + EPS, bins + 1)
+    edges[0], edges[-1] = -np.inf, np.inf
+    expected = np.histogram(reference, bins=edges)[0] / len(reference)
+    actual = np.histogram(current, bins=edges)[0] / len(current)
+    return np.clip(expected, EPS, None), np.clip(actual, EPS, None)
+
