@@ -92,3 +92,77 @@ def _registry_version_for_run(run_id: str) -> str:
 # -----------------------------------------------------------------------------
 # Register a model version (shared by A1 import and training)
 # -----------------------------------------------------------------------------
+def _log_and_register(pipe: Pipeline, dataset_version: str, source: str,
+                      fit_seconds: float, extra_params: Dict[str, Any], log: Log) -> Dict[str, Any]:
+    frame = load_dataset(dataset_version)
+    val = frame[frame["split"] == "val"]
+    test = frame[frame["split"] == "test"]
+    val_m, test_m = score(pipe, val), score(pipe, test)
+    log(f"{source}: val macro-F1 {val_m['macro_f1']:.4f} | test accuracy "
+        f"{test_m['accuracy']:.4f} | test macro-F1 {test_m['macro_f1']:.4f}")
+
+    y_pred = pipe.predict(test["clean_text"])
+    report = classification_report(test["label"], y_pred, zero_division=0, digits=3)
+
+    mlflow.set_tracking_uri(config.MLFLOW_URI)
+    mlflow.set_experiment(config.TRAINING_EXPERIMENT)
+    with mlflow.start_run(run_name=f"{source.split()[0].lower()}-on-{dataset_version}") as run:
+        mlflow.set_tags({"dataset_version": dataset_version, "source": source})
+        mlflow.log_input(mlflow_dataset(frame, dataset_version), context="training")
+        mlflow.log_params({
+            "dataset_version": dataset_version,
+            "source": source,
+            "algorithm": "TF-IDF (1-2 grams) + LogisticRegression",
+            "C": config.LOGREG_PARAMS["C"],
+            "class_weight": config.LOGREG_PARAMS["class_weight"],
+            "solver": config.LOGREG_PARAMS["solver"],
+            "tfidf_max_features": config.TFIDF_PARAMS["max_features"],
+            "vocabulary_size": len(pipe.named_steps["tfidf"].vocabulary_),
+            "n_classes": len(pipe.classes_),
+            **extra_params,
+        })
+        mlflow.log_metrics({
+            **{f"val_{k}": v for k, v in val_m.items() if k != "n"},
+            **{f"test_{k}": v for k, v in test_m.items() if k != "n"},
+            "fit_seconds": fit_seconds,
+        })
+        mlflow.log_text(report, "classification_report_test.txt")
+        info = mlflow.sklearn.log_model(
+            pipe, artifact_path="model", registered_model_name=config.REGISTERED_MODEL)
+
+    version = _registry_version_for_run(run.info.run_id)
+    client = MlflowClient(tracking_uri=config.MLFLOW_URI)
+    client.set_model_version_tag(config.REGISTERED_MODEL, version, "dataset_version", dataset_version)
+    client.set_model_version_tag(config.REGISTERED_MODEL, version, "source", source)
+    client.set_model_version_tag(config.REGISTERED_MODEL, version, "test_macro_f1", f"{test_m['macro_f1']:.4f}")
+    client.update_model_version(
+        config.REGISTERED_MODEL, version,
+        description=(f"{source}. Trained on dataset {dataset_version}. "
+                     f"Test accuracy {test_m['accuracy']:.4f}, macro-F1 {test_m['macro_f1']:.4f}."))
+    log(f"Registered {config.REGISTERED_MODEL} version {version}")
+
+    manifest = {
+        "version": version,
+        "registered_model": config.REGISTERED_MODEL,
+        "dataset_version": dataset_version,
+        "source": source,
+        "created_at": now(),
+        "mlflow_run_id": run.info.run_id,
+        "mlflow_experiment_id": run.info.experiment_id,
+        "model_uri": f"models:/{config.REGISTERED_MODEL}/{version}",
+        "artifact_uri": info.model_uri,
+        "fit_seconds": round(fit_seconds, 1),
+        "val": val_m,
+        "test": test_m,
+        "n_classes": int(len(pipe.classes_)),
+    }
+    _MODEL_CACHE[version] = pipe
+
+    def _save(state: Dict[str, Any]) -> None:
+        state["models"][version] = manifest
+        state["evaluations"] = [e for e in state["evaluations"]
+                                if not (e["model_version"] == version and e["dataset_version"] == dataset_version)]
+        state["evaluations"].append({"model_version": version, "trained_on": dataset_version,
+                                     "dataset_version": dataset_version, "split": "test", **test_m})
+    update_state(_save)
+    return manifest
