@@ -206,3 +206,10 @@ def train_model(dataset_version: str, log: Log) -> Dict[str, Any]:
 # -----------------------------------------------------------------------------
 # Loading + cross evaluation
 # -----------------------------------------------------------------------------
+def get_model(version: str) -> Pipeline:
+    version = str(version)
+    if version not in _MODEL_CACHE:
+        mlflow.set_tracking_uri(config.MLFLOW_URI)
+        _MODEL_CACHE[version] = mlflow.sklearn.load_model(f"models:/{config.REGISTERED_MODEL}/{version}")
+    return _MODEL_CACHE[version]
+
