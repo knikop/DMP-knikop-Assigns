@@ -19,3 +19,9 @@ def nid() -> int:
     _id += 1
     return _id
 
+
+def target(expr, legend="", instant=False, ref="A"):
+    t = {"refId": ref, "datasource": DS, "expr": expr, "legendFormat": legend}
+    if instant:
+        t.update({"instant": True, "range": False})
+    return t
