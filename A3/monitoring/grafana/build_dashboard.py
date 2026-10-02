@@ -81,3 +81,17 @@ def bargauge(title, targets, x, y, w, h, unit="none", decimals=None, mn=0, mx=No
                         "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}
 
 
+def timeseries(title, targets, x, y, w, h, unit="none", steps=None, threshold_line=False, description=""):
+    custom = {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 8, "showPoints": "never",
+              "spanNulls": True, "axisSoftMin": 0}
+    if threshold_line:
+        custom["thresholdsStyle"] = {"mode": "line+area"}
+    return {"id": nid(), "type": "timeseries", "title": title, "description": description, "datasource": DS,
+            "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
+            "fieldConfig": {"defaults": {"unit": unit, "color": {"mode": "palette-classic"}, "custom": custom,
+                                         "thresholds": thresholds(*(steps or [("transparent", None)]))},
+                            "overrides": []},
+            "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                        "tooltip": {"mode": "multi", "sort": "desc"}}}
+
+
