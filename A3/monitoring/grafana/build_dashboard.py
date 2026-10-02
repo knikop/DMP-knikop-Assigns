@@ -47,3 +47,17 @@ def text(title, content, x, y, w, h):
             "options": {"mode": "markdown", "content": content}}
 
 
+def stat(title, targets, x, y, w, h, unit="none", decimals=None, steps=None, mappings=None,
+         description="", overrides=None, color_mode="value"):
+    d = {"unit": unit, "color": {"mode": "thresholds"},
+         "thresholds": thresholds(*(steps or [("#0f4c5c", None)])), "mappings": mappings or []}
+    if decimals is not None:
+        d["decimals"] = decimals
+    return {"id": nid(), "type": "stat", "title": title, "description": description, "datasource": DS,
+            "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
+            "fieldConfig": {"defaults": d, "overrides": overrides or []},
+            "options": {"reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "colorMode": color_mode, "graphMode": "none", "textMode": "value_and_name",
+                        "justifyMode": "auto", "orientation": "auto", "wideLayout": True,
+                        "showPercentChange": False}}
+
