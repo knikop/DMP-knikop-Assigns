@@ -26,6 +26,7 @@ def target(expr, legend="", instant=False, ref="A"):
         t.update({"instant": True, "range": False})
     return t
 
+
 def thresholds(*steps):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for c, v in steps]}
 
@@ -34,3 +35,9 @@ def version_colors():
     return [{"matcher": {"id": "byRegexp", "options": f".*{v}.*"},
              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
             for v, c in (("v1", V1), ("v2", V2))]
+
+
+def row(title, y):
+    return {"id": nid(), "type": "row", "title": title, "collapsed": False,
+            "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []}
+
