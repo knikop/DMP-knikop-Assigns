@@ -38,3 +38,27 @@ from app.state import now, read_state, update_state
 
 Log = Callable[[str], None]
 _MODEL_CACHE: Dict[str, Pipeline] = {}
+
+
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+def build_pipeline() -> Pipeline:
+    return Pipeline([
+        ("tfidf", TfidfVectorizer(**config.TFIDF_PARAMS)),
+        ("clf", LogisticRegression(**config.LOGREG_PARAMS)),
+    ])
+
+
+def score(pipe: Pipeline, frame: pd.DataFrame) -> Dict[str, float]:
+    y_true = frame["label"].to_numpy()
+    proba = pipe.predict_proba(frame["clean_text"])
+    y_pred = pipe.classes_[proba.argmax(axis=1)]
+    return {
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "weighted_f1": float(f1_score(y_true, y_pred, average="weighted", zero_division=0)),
+        "mean_confidence": float(proba.max(axis=1).mean()),
+        "n": int(len(frame)),
+    }
+
