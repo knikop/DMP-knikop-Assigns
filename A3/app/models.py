@@ -202,3 +202,7 @@ def train_model(dataset_version: str, log: Log) -> Dict[str, Any]:
     log(f"Fit in {fit_s:.1f}s")
     return _log_and_register(pipe, dataset_version, "Retrained with A1 recipe", fit_s, {}, log)
 
+
+# -----------------------------------------------------------------------------
+# Loading + cross evaluation
+# -----------------------------------------------------------------------------
