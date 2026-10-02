@@ -60,3 +60,18 @@ def numeric_drift(reference: np.ndarray, current: np.ndarray) -> Dict[str, float
         "reference_mean": float(np.mean(reference)),
         "current_mean": float(np.mean(current)),
     }
+
+
+def categorical_drift(reference: pd.Series, current: pd.Series) -> Dict[str, float]:
+    cats = sorted(set(reference) | set(current))
+    e = reference.value_counts(normalize=True).reindex(cats, fill_value=0).to_numpy()
+    a = current.value_counts(normalize=True).reindex(cats, fill_value=0).to_numpy()
+    e, a = np.clip(e, EPS, None), np.clip(a, EPS, None)
+    return {
+        "psi": psi_from_probs(e, a),
+        "ks": 0.0,  # KS is not defined for categories
+        "ks_pvalue": 1.0,
+        "js": float(jensenshannon(e, a, base=2) ** 2),
+        "reference_mean": float(len(set(reference))),
+        "current_mean": float(len(set(current))),
+    }
