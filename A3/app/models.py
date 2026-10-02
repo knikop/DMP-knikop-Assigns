@@ -213,3 +213,45 @@ def get_model(version: str) -> Pipeline:
         _MODEL_CACHE[version] = mlflow.sklearn.load_model(f"models:/{config.REGISTERED_MODEL}/{version}")
     return _MODEL_CACHE[version]
 
+
+def evaluate_all(log: Log) -> List[Dict[str, Any]]:
+    state = read_state()
+    if not state["models"]:
+        raise RuntimeError("Register at least one model first.")
+    frames = {v: load_dataset(v) for v in sorted(state["datasets"])}
+    tests = {v: f[f["split"] == "test"] for v, f in frames.items()}
+    rows: List[Dict[str, Any]] = []
+
+    mlflow.set_tracking_uri(config.MLFLOW_URI)
+    mlflow.set_experiment(config.EVALUATION_EXPERIMENT)
+    for mv, m in sorted(state["models"].items(), key=lambda kv: int(kv[0])):
+        pipe = get_model(mv)
+        with mlflow.start_run(run_name=f"model-v{mv}-cross-eval"):
+            mlflow.set_tags({"model_version": mv, "trained_on": m["dataset_version"]})
+            mlflow.log_param("model_uri", m["model_uri"])
+            mlflow.log_param("trained_on", m["dataset_version"])
+            for dv, test in tests.items():
+                s = score(pipe, test)
+                rows.append({"model_version": mv, "trained_on": m["dataset_version"],
+                             "dataset_version": dv, "split": "test", **s})
+                mlflow.log_input(mlflow_dataset(frames[dv], dv), context=f"evaluation_{dv}")
+                mlflow.log_metrics({f"{k}_on_{dv}": v for k, v in s.items() if k != "n"})
+                log(f"model v{mv} (trained on {m['dataset_version']}) on {dv} test: "
+                    f"acc {s['accuracy']:.4f} | macro-F1 {s['macro_f1']:.4f}")
+
+    # Champion = best macro-F1 on the newest dataset version (the data we expect now)
+    newest = sorted(tests)[-1]
+    best = max((r for r in rows if r["dataset_version"] == newest), key=lambda r: r["macro_f1"])
+    client = MlflowClient(tracking_uri=config.MLFLOW_URI)
+    client.set_registered_model_alias(config.REGISTERED_MODEL, "champion", best["model_version"])
+    client.update_registered_model(
+        config.REGISTERED_MODEL,
+        description=("Therapeutic class classifier (TF-IDF + LogisticRegression). "
+                     f"Champion = best test macro-F1 on dataset {newest}: version {best['model_version']}."))
+    log(f"Alias 'champion' -> version {best['model_version']} (best macro-F1 on {newest})")
+
+    def _save(state: Dict[str, Any]) -> None:
+        state["evaluations"] = rows
+        state["champion"] = best["model_version"]
+    update_state(_save)
+    return rows
