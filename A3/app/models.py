@@ -190,3 +190,15 @@ def import_a1_model(log: Log) -> Dict[str, Any]:
         log("Rebuilt v1 test split reproduces the A1 test accuracy.")
     return manifest
 
+
+def train_model(dataset_version: str, log: Log) -> Dict[str, Any]:
+    frame = load_dataset(dataset_version)
+    train = frame[frame["split"] == "train"]
+    log(f"Training A1 recipe on dataset {dataset_version}: {len(train):,} rows...")
+    pipe = build_pipeline()
+    t0 = time.time()
+    pipe.fit(train["clean_text"], train["label"])
+    fit_s = time.time() - t0
+    log(f"Fit in {fit_s:.1f}s")
+    return _log_and_register(pipe, dataset_version, "Retrained with A1 recipe", fit_s, {}, log)
+
