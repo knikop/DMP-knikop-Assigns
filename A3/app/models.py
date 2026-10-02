@@ -260,3 +260,26 @@ def evaluate_all(log: Log) -> List[Dict[str, Any]]:
 # -----------------------------------------------------------------------------
 # Prediction
 # -----------------------------------------------------------------------------
+def predict(model_version: str, generic_text: str, brand_text: str = "", top_k: int = 3) -> Dict[str, Any]:
+    pipe = get_model(model_version)
+    t0 = time.time()
+    processed = build_text(generic_text, brand_text or "")
+    if not processed:
+        raise ValueError("Nothing usable left after cleaning. Paste English monograph text.")
+    proba = pipe.predict_proba([processed])[0]
+    order = np.argsort(proba)[::-1][:top_k]
+    ranked = [{"label": str(pipe.classes_[i]), "probability": round(float(proba[i]), 4)} for i in order]
+    vocab = pipe.named_steps["tfidf"].vocabulary_
+    tokens = processed.split()
+    return {
+        "model_version": str(model_version),
+        "prediction": ranked[0]["label"],
+        "confidence": ranked[0]["probability"],
+        "top_k": ranked,
+        "n_tokens": len(tokens),
+        "oov_rate": round(sum(t not in vocab for t in tokens) / max(len(tokens), 1), 4),
+        "processed_preview": processed[:240],
+        "latency_ms": round((time.time() - t0) * 1000, 1),
+    }
+
+
