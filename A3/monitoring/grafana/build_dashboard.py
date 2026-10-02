@@ -29,3 +29,8 @@ def target(expr, legend="", instant=False, ref="A"):
 def thresholds(*steps):
     return {"mode": "absolute", "steps": [{"color": c, "value": v} for c, v in steps]}
 
+
+def version_colors():
+    return [{"matcher": {"id": "byRegexp", "options": f".*{v}.*"},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": c}}]}
+            for v, c in (("v1", V1), ("v2", V2))]
