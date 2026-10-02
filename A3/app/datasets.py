@@ -101,3 +101,61 @@ def grouped_split(data: pd.DataFrame) -> Dict[str, str]:
 # -----------------------------------------------------------------------------
 # Version builder
 # -----------------------------------------------------------------------------
+def build_dataset_version(version: str, log: Log) -> Dict[str, Any]:
+    if version not in config.DATASET_VERSIONS:
+        raise ValueError(f"Unknown dataset version '{version}'. Choose from {list(config.DATASET_VERSIONS)}")
+    spec = config.DATASET_VERSIONS[version]
+    log(f"Building dataset {version}: {spec['title']}")
+
+    data = load_labeled_rows(log)
+
+    # Text assembly (A1 cell 13), with the version's generic columns
+    data["generic_text"] = data[spec["generic_cols"]].fillna("").agg(" ".join, axis=1)
+    data["brand_text"] = data[config.BRAND_TEXT_COLS].fillna("").agg(" ".join, axis=1)
+
+    # Lemmatize once per generic (A1 cell 17)
+    uniq = data.drop_duplicates(subset="Generic_URL")[["Generic_URL", "generic_text"]].copy()
+    log(f"Lemmatizing {len(uniq)} unique documents with spaCy (takes a few minutes)...")
+    uniq["generic_lemma"] = lemmatize_batch([clean_text(t) for t in uniq["generic_text"]])
+    data = data.merge(uniq[["Generic_URL", "generic_lemma"]], on="Generic_URL", how="left")
+    data["clean_text"] = data["generic_lemma"] + " " + data["brand_text"].map(clean_text)
+    data["n_tokens"] = data["clean_text"].str.split().str.len()
+
+    # Split (A1 cell 19). Identical for every version because labels/rows are.
+    data["split"] = data["Generic_URL"].map(grouped_split(data))
+    parts = {s: set(data.loc[data["split"] == s, "Generic_URL"]) for s in ("train", "val", "test")}
+    assert not (parts["train"] & parts["test"]), "LEAKAGE train/test"
+    assert not (parts["train"] & parts["val"]), "LEAKAGE train/val"
+    split_rows = data["split"].value_counts().to_dict()
+    log(f"Split rows: {split_rows}  (A1: train 7162 | val 1530 | test 1520)")
+
+    out = dataset_dir(version)
+    out.mkdir(parents=True, exist_ok=True)
+    frame = data[["Generic_URL", "label", "split", "clean_text", "n_tokens"]].copy()
+    data_path = out / "data.csv.gz"
+    frame.to_csv(data_path, index=False, compression="gzip")
+
+    # Class distribution (row share) for Grafana and the report
+    class_dist = (frame["label"].value_counts(normalize=True)
+                  .rename("share").rename_axis("label").reset_index())
+    class_dist.to_csv(out / "class_distribution.csv", index=False)
+
+    # Raw test examples for the prediction UI (one per generic)
+    ex = (data[data["split"] == "test"].drop_duplicates("Generic_URL")
+          .sample(n=min(40, data[data["split"] == "test"]["Generic_URL"].nunique()),
+                  random_state=config.RANDOM_STATE))
+    examples = [{"generic_text": r.generic_text[:6000], "brand_text": r.brand_text,
+                 "label": r.label, "generic_url": r.Generic_URL} for r in ex.itertuples()]
+    (out / "examples.json").write_text(json.dumps(examples, indent=2), encoding="utf-8")
+
+    stats = {
+        "rows": int(len(frame)),
+        "generics": int(frame["Generic_URL"].nunique()),
+        "classes": int(frame["label"].nunique()),
+        "mean_tokens": round(float(frame["n_tokens"].mean()), 1),
+        "median_tokens": float(frame["n_tokens"].median()),
+        "mean_raw_chars": round(float(data["generic_text"].str.len().mean()), 1),
+        "majority_share": round(float(class_dist["share"].iloc[0]), 4),
+        "split_rows": {k: int(v) for k, v in split_rows.items()},
+        "split_generics": {k: len(v) for k, v in parts.items()},
+    }
