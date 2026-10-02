@@ -41,3 +41,9 @@ def row(title, y):
     return {"id": nid(), "type": "row", "title": title, "collapsed": False,
             "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": []}
 
+
+def text(title, content, x, y, w, h):
+    return {"id": nid(), "type": "text", "title": title, "gridPos": {"h": h, "w": w, "x": x, "y": y},
+            "options": {"mode": "markdown", "content": content}}
+
+
