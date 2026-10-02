@@ -75,3 +75,13 @@ def categorical_drift(reference: pd.Series, current: pd.Series) -> Dict[str, flo
         "reference_mean": float(len(set(reference))),
         "current_mean": float(len(set(current))),
     }
+
+
+def _reference_model_version(reference: str) -> Optional[str]:
+    """Prefer a model trained on the reference data (the one in 'production' before drift)."""
+    models = read_state()["models"]
+    trained_on_ref = [v for v, m in models.items() if m["dataset_version"] == reference]
+    if trained_on_ref:
+        return min(trained_on_ref, key=int)
+    return min(models, key=int) if models else None
+
