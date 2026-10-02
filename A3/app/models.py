@@ -283,3 +283,13 @@ def predict(model_version: str, generic_text: str, brand_text: str = "", top_k: 
     }
 
 
+def model_version_or_champion(version: Optional[str]) -> str:
+    state = read_state()
+    if version:
+        return str(version)
+    if state.get("champion"):
+        return str(state["champion"])
+    if state["models"]:
+        return max(state["models"], key=int)
+    raise RuntimeError("No model registered yet.")
+
