@@ -44,3 +44,7 @@ def _binned(reference: np.ndarray, current: np.ndarray, bins: int = 10) -> Tuple
     actual = np.histogram(current, bins=edges)[0] / len(current)
     return np.clip(expected, EPS, None), np.clip(actual, EPS, None)
 
+
+def psi_from_probs(expected: np.ndarray, actual: np.ndarray) -> float:
+    return float(np.sum((actual - expected) * np.log(actual / expected)))
+
