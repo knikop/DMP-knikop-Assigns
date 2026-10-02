@@ -255,3 +255,8 @@ def evaluate_all(log: Log) -> List[Dict[str, Any]]:
         state["champion"] = best["model_version"]
     update_state(_save)
     return rows
+
+
+# -----------------------------------------------------------------------------
+# Prediction
+# -----------------------------------------------------------------------------
