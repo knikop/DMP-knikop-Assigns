@@ -223,3 +223,11 @@ def load_dataset(version: str) -> pd.DataFrame:
     df = pd.read_csv(path, keep_default_na=False)
     df["n_tokens"] = pd.to_numeric(df["n_tokens"])
     return df
+
+
+def load_examples(version: str) -> List[Dict[str, Any]]:
+    path = dataset_dir(version) / "examples.json"
+    if not path.exists():
+        raise FileNotFoundError(f"Dataset {version} has not been built yet.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
