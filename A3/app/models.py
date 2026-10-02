@@ -1,0 +1,40 @@
+"""
+Step 2 - Model versioning with the MLflow Model Registry.
+
+All versions live under ONE registered model, "therapeutic_class_clf", so the
+registry shows Version 1, Version 2, ... side by side.
+
+  import_a1_model()      -> registers your real A1 model.pkl (TF-IDF + LogReg,
+                            C=3) as a sklearn Pipeline, evaluated on dataset v1.
+  train_model(version)   -> trains the same A1 recipe on any dataset version.
+  evaluate_all()         -> scores every model on every dataset's test split,
+                            logs a comparison run per model, and moves the
+                            "champion" alias to the best model on the newest data.
+  predict()              -> loads models:/therapeutic_class_clf/<version>.
+
+Why a Pipeline: mlflow.sklearn.log_model needs a sklearn estimator, and your A2
+bundle is a dict. TfidfVectorizer + LogisticRegression in a Pipeline trained on
+string labels removes the need for a separate LabelEncoder.
+"""
+
+import time
+from typing import Any, Callable, Dict, List, Optional
+
+import joblib
+import mlflow
+import mlflow.sklearn
+import numpy as np
+import pandas as pd
+from mlflow import MlflowClient
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, f1_score
+from sklearn.pipeline import Pipeline
+
+from app import config
+from app.datasets import load_dataset, mlflow_dataset
+from app.preprocessing import build_text
+from app.state import now, read_state, update_state
+
+Log = Callable[[str], None]
+_MODEL_CACHE: Dict[str, Pipeline] = {}
