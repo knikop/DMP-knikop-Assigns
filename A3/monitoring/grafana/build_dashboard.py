@@ -1,0 +1,21 @@
+"""
+Generates monitoring/grafana/dashboards/a3_dashboard.json.
+
+Grafana loads that file automatically at startup (see provisioning/dashboards).
+Edit panels here and re-run:  python monitoring/grafana/build_dashboard.py
+(or edit in the Grafana UI, then Share > Export > Save to file and replace the JSON).
+"""
+
+import json
+from pathlib import Path
+
+DS = {"type": "prometheus", "uid": "prometheus"}
+V1, V2 = "#0f4c5c", "#b7791f"
+_id = 0
+
+
+def nid() -> int:
+    global _id
+    _id += 1
+    return _id
+
