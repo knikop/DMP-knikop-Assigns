@@ -162,3 +162,21 @@ def evaluate_drift(reference: str, current: str, log: Log) -> Dict[str, Any]:
     update_state(_save)
     return result
 
+
+def report_html(r: Dict[str, Any]) -> str:
+    rows = "".join(
+        f"<tr><td>{html.escape(n)}</td><td>{f['psi']:.3f}</td><td>{f['ks']:.3f}</td>"
+        f"<td>{f['js']:.3f}</td><td>{f['reference_mean']:.3f}</td><td>{f['current_mean']:.3f}</td>"
+        f"<td>{'breach' if f['psi'] > r['threshold'] else 'ok'}</td></tr>"
+        for n, f in r["features"].items())
+    status = "Drift breach" if r["breach"] else "No drift breach"
+    return f"""<!doctype html><html><head><meta charset="utf-8"><title>Drift report {r['reference']} to {r['current']}</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:820px;margin:40px auto;padding:0 20px;color:#1d2a33}}
+table{{border-collapse:collapse;width:100%}}td,th{{padding:8px 10px;border-bottom:1px solid #d5dde2;text-align:left}}
+th{{font-weight:600}}.s{{font-size:1.3rem;font-weight:700;color:{'#b3261e' if r['breach'] else '#1f7a4d'}}}</style></head>
+<body><h1>Drift report</h1><p class="s">{status}</p>
+<p>Reference dataset <b>{r['reference']}</b> vs current <b>{r['current']}</b> (test splits).
+Threshold PSI &gt; {r['threshold']}. Reference model version: {r['reference_model_version']}.
+Evaluated {r['evaluated_at']}.</p>
+<table><tr><th>Signal</th><th>PSI</th><th>KS</th><th>JS</th><th>Reference mean</th><th>Current mean</th><th>Status</th></tr>{rows}</table>
+<p>For the label signal the "mean" columns show the number of distinct classes.</p></body></html>"""
