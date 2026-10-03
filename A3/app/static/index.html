@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Therapeutic class control center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --paper:#eef3f2; --panel:#ffffff; --ink:#1e2b2f; --muted:#5b6b70; --rule:#d3dddb;
+  --teal:#0f4c5c; --teal-soft:#dcebea; --amber:#b7791f; --amber-soft:#f6ead6;
+  --red:#b3261e; --red-soft:#f7e0de; --green:#1f7a4d; --green-soft:#dff0e6;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+a{color:var(--teal)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;line-height:1.2}
+h1{font-size:1.9rem}
+h2{font-size:1.35rem;margin-bottom:.25rem}
+h3{font-size:1.05rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+
+header{background:var(--teal);color:#fff;padding:22px 32px}
+header .row{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:baseline;justify-content:space-between;max-width:1360px;margin:0 auto}
+header p{margin:.3rem 0 0;color:#cfe3e1;max-width:60ch}
+header nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+header nav a{color:#fff;font-weight:600;text-decoration:none;border-bottom:1px solid #ffffff55}
+header nav a:hover,header nav a:focus-visible{border-bottom-color:#fff}
+
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;max-width:1360px;margin:24px auto;padding:0 24px}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:20px 22px}
+.stack{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+
+/* Workflow rail */
+.rail{position:sticky;top:16px;align-self:start}
+.rail ol{list-style:none;margin:14px 0 0;padding:0;counter-reset:step}
+.rail li{counter-increment:step;display:grid;grid-template-columns:28px 1fr;gap:4px 10px;padding:12px 0;border-top:1px solid var(--rule)}
+.rail li::before{content:counter(step);grid-row:span 2;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--teal);color:var(--teal);display:grid;place-items:center;font:600 .85rem var(--sans)}
+.rail li.done::before{background:var(--teal);color:#fff;content:"\2713"}
+.rail .step-title{font-weight:600}
+.rail .step-body{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rail .state{font-size:.8rem;color:var(--muted);width:100%}
+
+button{font:600 .9rem var(--sans);border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+button.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #6fa8a0;outline-offset:2px}
+.runall{width:100%;padding:10px;margin-top:6px}
+
+.notice{border-radius:8px;padding:10px 12px;font-size:.88rem;margin-top:12px}
+.notice.warn{background:var(--amber-soft);color:#5d3d0b}
+.notice code{font-size:.82rem}
+
+.joblog{margin-top:14px}
+.joblog pre{background:#17262a;color:#d7e6e3;border-radius:8px;padding:12px;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:260px;overflow:auto;white-space:pre-wrap;margin:6px 0 0}
+.status-pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:600}
+.pill-running,.pill-queued{background:var(--amber-soft);color:#6b4510}
+.pill-done{background:var(--green-soft);color:var(--green)}
+.pill-failed{background:var(--red-soft);color:var(--red)}
+
+/* Selectors */
+.selectors{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end}
+.selectors label{display:grid;gap:4px;font-weight:600;font-size:.88rem}
+select,input,textarea{font:inherit;color:inherit;border:1px solid #b9c7c5;border-radius:6px;padding:8px 10px;background:#fff}
+select{min-width:min(260px,100%);max-width:100%}
+
+.swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+.sw-v1{background:var(--teal)} .sw-v2{background:var(--amber)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:14px}
+.stat{border-left:3px solid var(--rule);padding:2px 0 2px 12px}
+.stat b{display:block;font:600 1.5rem var(--serif)}
+.stat span{font-size:.82rem;color:var(--muted)}
+.meta{margin-top:12px;font-size:.85rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 18px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:1180px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.chartbox{position:relative;height:260px;margin-top:10px}
+
+/* Cross-evaluation matrix: the headline exhibit */
+.matrix{display:grid;gap:6px;margin-top:14px;overflow-x:auto}
+.matrix .hd{font-size:.8rem;color:var(--muted);align-self:end;padding:0 4px 2px}
+.matrix .rowhd{font-size:.85rem;font-weight:600;align-self:center}
+.cell{border-radius:8px;padding:12px 14px;min-width:120px;border:1px solid transparent}
+.cell b{display:block;font:600 1.9rem/1.1 var(--serif)}
+.cell span{font-size:.78rem}
+.cell.own{border-color:var(--ink)}
+.axis-note{font-size:.82rem;color:var(--muted);margin-top:8px}
+
+/* Prediction */
+textarea{width:100%;min-height:150px;resize:vertical}
+.form-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:10px}
+.form-row input[type=text]{flex:1 1 240px}
+.result{margin-top:16px;border-top:1px solid var(--rule);padding-top:14px}
+.result .label{font:600 1.45rem var(--serif)}
+.bars{display:grid;gap:6px;margin-top:10px}
+.bar{display:grid;grid-template-columns:minmax(140px,280px) 1fr 56px;gap:10px;align-items:center;font-size:.88rem}
+.bar .track{background:var(--teal-soft);border-radius:4px;height:12px;overflow:hidden}
+.bar .fill{background:var(--teal);height:100%}
+.verdict{font-weight:600}
+.verdict.ok{color:var(--green)} .verdict.miss{color:var(--red)}
+
+/* Drift */
+.breach{font:600 1.1rem var(--serif);padding:8px 12px;border-radius:8px;display:inline-block;margin-top:8px}
+.breach.yes{background:var(--red-soft);color:var(--red)}
+.breach.no{background:var(--green-soft);color:var(--green)}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted);font-size:.82rem}
+.psi{display:flex;align-items:center;gap:8px}
+.psi .track{flex:1;min-width:80px;height:8px;background:#edf1f0;border-radius:4px;position:relative;overflow:hidden}
+.psi .fill{height:100%}
+.tablewrap{overflow-x:auto}
+.empty{color:var(--muted);font-style:italic;margin-top:10px}
+@media (max-width:980px){.rail{position:static}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>Therapeutic class control center</h1>
+      <p>Version the drug-monograph data, register each model in MLflow, and see what thinner monographs do to predictions.</p>
+    </div>
+    <nav aria-label="Services">
+      <a id="lnk-mlflow" href="http://localhost:5000" target="_blank" rel="noopener">MLflow</a>
+      <a id="lnk-grafana" href="http://localhost:3000" target="_blank" rel="noopener">Grafana</a>
+      <a id="lnk-prom" href="http://localhost:9090" target="_blank" rel="noopener">Prometheus</a>
+      <a href="/report" target="_blank" rel="noopener">Drift report</a>
+      <a href="/docs" target="_blank" rel="noopener">API docs</a>
+    </nav>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Workflow: a real sequence, so the steps are numbered -->
+  <aside class="rail panel" aria-label="Workflow">
+    <h2>Workflow</h2>
+    <p class="muted small">Run the steps in order, or all at once. Each step logs to MLflow.</p>
+    <button class="runall" id="btn-runall">Run all steps</button>
+    <div id="inputs"></div>
+    <ol>
+      <li id="st-v1"><div class="step-title">Build dataset v1</div>
+        <div class="step-body"><button class="ghost" data-act="build-v1">Build v1</button><div class="state"></div></div></li>
+      <li id="st-v2"><div class="step-title">Build dataset v2 (drifted)</div>
+        <div class="step-body"><button class="ghost" data-act="build-v2">Build v2</button><div class="state"></div></div></li>
+      <li id="st-m1"><div class="step-title">Register the A1 model</div>
+        <div class="step-body"><button class="ghost" data-act="import-a1">Register A1 model</button><button class="ghost" data-act="train-v1">Retrain on v1</button><div class="state"></div></div></li>
+      <li id="st-m2"><div class="step-title">Train a model on v2</div>
+        <div class="step-body"><button class="ghost" data-act="train-v2">Train on v2</button><div class="state"></div></div></li>
+      <li id="st-eval"><div class="step-title">Cross-evaluate models</div>
+        <div class="step-body"><button class="ghost" data-act="evaluate">Evaluate all</button><div class="state"></div></div></li>
+      <li id="st-drift"><div class="step-title">Measure drift v1 to v2</div>
+        <div class="step-body"><button class="ghost" data-act="drift">Measure drift</button><div class="state"></div></div></li>
+    </ol>
+    <div class="joblog">
+      <div><strong>Latest job</strong> <span id="job-status"></span></div>
+      <pre id="job-log">No job has run in this session.</pre>
+    </div>
+  </aside>
+
+  <main class="stack">
+    <section class="panel" aria-labelledby="sel-h">
+      <h2 id="sel-h">Versions</h2>
+      <div class="selectors">
+        <label>Dataset version<select id="sel-dataset"></select></label>
+        <label>Model version<select id="sel-model"></select></label>
+        <span class="small muted"><span class="swatch sw-v1"></span>v1 full monographs &nbsp; <span class="swatch sw-v2"></span>v2 thin monographs</span>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" aria-labelledby="ds-h">
+        <h2 id="ds-h">Dataset</h2>
+        <div id="ds-body"><p class="empty">Build dataset v1 to see its statistics.</p></div>
+      </section>
+      <section class="panel" aria-labelledby="md-h">
+        <h2 id="md-h">Model</h2>
+        <div id="md-body"><p class="empty">Register the A1 model to see its metrics.</p></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="mx-h">
+      <h2 id="mx-h">Trained on vs evaluated on</h2>
+      <p class="muted small">Test macro-F1 for every model on every dataset. Outlined cells are each model on its own data.</p>
+      <div id="matrix"><p class="empty">Run "Cross-evaluate models" to fill this grid.</p></div>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" aria-labelledby="c1-h">
+        <h2 id="c1-h">Selected model across datasets</h2>
+        <p class="muted small">Test-split metrics of the selected model on each dataset version.</p>
+        <div class="chartbox"><canvas id="chart-model" aria-label="Selected model metrics by dataset"></canvas></div>
+      </section>
+      <section class="panel" aria-labelledby="c2-h">
+        <h2 id="c2-h">All models on the selected dataset</h2>
+        <p class="muted small">Model comparison on the selected dataset's test split.</p>
+        <div class="chartbox"><canvas id="chart-compare" aria-label="Model comparison on selected dataset"></canvas></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="pr-h">
+      <h2 id="pr-h">Predict a therapeutic class</h2>
+      <p class="muted small">Uses the model version selected above. Load a held-out test monograph from the selected dataset, or paste your own.</p>
+      <label for="pr-text" class="small"><strong>Clinical text</strong> (indications, pharmacology, side effects, precautions, dosage)</label>
+      <textarea id="pr-text" placeholder="Paste monograph text here"></textarea>
+      <div class="form-row">
+        <input id="pr-brand" type="text" placeholder="Brand, company, dosage form, strength (optional)" aria-label="Brand text">
+        <label class="small">Top classes <select id="pr-k" style="min-width:auto"><option>3</option><option>5</option><option>10</option></select></label>
+        <button class="ghost" id="btn-example">Load test example</button>
+        <button id="btn-predict">Predict</button>
+      </div>
+      <div id="pr-result"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="dr-h">
+      <h2 id="dr-h">Drift indicators</h2>
+      <div id="drift-body"><p class="empty">Run "Measure drift" to compare v1 and v2.</p></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const COLORS = {v1:"#0f4c5c", v2:"#b7791f"};
+const METRICS = [["accuracy","Accuracy"],["macro_f1","Macro-F1"],["weighted_f1","Weighted-F1"]];
+let S = null, currentJob = null, example = null, charts = {};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
+  const t = await r.text(); let d; try { d = JSON.parse(t) } catch { d = {detail: t} }
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : JSON.stringify(d.detail));
+  return d;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = x => (x * 100).toFixed(1) + "%";
+const f3 = x => Number(x).toFixed(3);
+const colorFor = v => COLORS[v] || "#5b6b70";
+
+// ---------------------------------------------------------------- jobs
+async function startJob(path, body) {
+  try {
+    const job = await api(path, {method:"POST", body: JSON.stringify(body || {})});
+    currentJob = job.id; pollJob();
+  } catch (e) { showJobError(e.message) }
+}
+function showJobError(msg){
+  document.getElementById("job-status").innerHTML = '<span class="status-pill pill-failed">not started</span>';
+  document.getElementById("job-log").textContent = msg;
+}
+async function pollJob() {
+  if (!currentJob) return;
+  const j = await api("/api/jobs/" + currentJob);
+  document.getElementById("job-status").innerHTML =
+    `<span class="status-pill pill-${j.status}">${esc(j.status)}</span> <span class="small muted">${esc(j.name)}</span>`;
+  const pre = document.getElementById("job-log");
+  pre.textContent = j.log.join("\n") || "Starting...";
+  pre.scrollTop = pre.scrollHeight;
+  setBusy(j.status === "running" || j.status === "queued");
+  if (j.status === "running" || j.status === "queued") setTimeout(pollJob, 1500);
+  else refresh();
+}
+function setBusy(b){ document.querySelectorAll("aside button").forEach(x => x.disabled = b) }
+
+const ACTIONS = {
+  "build-v1": () => startJob("/api/datasets/v1/build"),
+  "build-v2": () => startJob("/api/datasets/v2/build"),
+  "import-a1": () => startJob("/api/models/import-a1"),
+  "train-v1": () => startJob("/api/models/train", {dataset_version:"v1"}),
+  "train-v2": () => startJob("/api/models/train", {dataset_version:"v2"}),
+  "evaluate": () => startJob("/api/models/evaluate"),
+  "drift": () => startJob("/api/drift/evaluate", {reference:"v1", current:"v2"}),
+};
+document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => ACTIONS[b.dataset.act]());
+document.getElementById("btn-runall").onclick = () => startJob("/api/pipeline/run-all", {force:false});
+
+// ---------------------------------------------------------------- state
+async function refresh() {
+  S = await api("/api/state");
+  document.getElementById("lnk-mlflow").href = S.links.mlflow;
+  document.getElementById("lnk-grafana").href = S.links.grafana;
+  document.getElementById("lnk-prom").href = S.links.prometheus;
+  renderInputs(); renderRail(); renderSelectors(); renderAll();
+  if (!currentJob && S.jobs.length) { currentJob = S.jobs[0].id; pollJob(); }
+}
+function renderInputs(){
+  const msgs = [];
+  if (!S.inputs.raw_csv) msgs.push("Copy <code>medicine_dataset.csv</code> into <code>workspace/raw/</code> before building datasets.");
+  if (!S.inputs.a1_bundle) msgs.push("No <code>workspace/a1/model.pkl</code> found. Copy your A1 bundle there, or use Retrain on v1.");
+  document.getElementById("inputs").innerHTML = msgs.map(m => `<div class="notice warn">${m}</div>`).join("");
+}
+function setStep(id, done, text){
+  const li = document.getElementById(id);
+  li.classList.toggle("done", !!done);
+  li.querySelector(".state").innerHTML = text || "";
+}
+function renderRail(){
+  const ds = S.datasets, ms = Object.values(S.models);
+  for (const v of ["v1","v2"]) setStep("st-"+v, ds[v], ds[v] ? `${ds[v].stats.rows.toLocaleString()} rows, digest ${esc(ds[v].digest)}` : "");
+  const m1 = ms.find(m => m.dataset_version === "v1"), m2 = ms.find(m => m.dataset_version === "v2");
+  setStep("st-m1", m1, m1 ? `Registry version ${m1.version} (${esc(m1.source)})` : "");
+  setStep("st-m2", m2, m2 ? `Registry version ${m2.version}` : "");
+  setStep("st-eval", !!S.champion, S.champion ? `Champion alias on version ${S.champion}` : "");
+  setStep("st-drift", S.drift, S.drift ? (S.drift.breach ? "Breach detected" : "No breach") + `, max PSI ${f3(S.drift.max_psi)}` : "");
+}
+function renderSelectors(){
+  const dsSel = document.getElementById("sel-dataset"), mdSel = document.getElementById("sel-model");
+  const keepD = dsSel.value, keepM = mdSel.value;
+  const dsKeys = Object.keys(S.datasets).sort();
+  dsSel.innerHTML = dsKeys.length ? dsKeys.map(v => `<option value="${v}">${v}: ${esc(S.datasets[v].title)}</option>`).join("")
+                                   : '<option value="">No dataset built yet</option>';
+  const mKeys = Object.keys(S.models).sort((a,b) => a-b);
+  mdSel.innerHTML = mKeys.length ? mKeys.map(v => { const m = S.models[v];
+      return `<option value="${v}">Version ${v}: trained on ${m.dataset_version}${S.champion === v ? " (champion)" : ""}</option>` }).join("")
+    : '<option value="">No model registered yet</option>';
+  if (dsKeys.includes(keepD)) dsSel.value = keepD; else if (dsKeys.length) dsSel.value = dsKeys[dsKeys.length-1];
+  if (mKeys.includes(keepM)) mdSel.value = keepM; else if (S.champion) mdSel.value = S.champion;
+}
+document.getElementById("sel-dataset").onchange = () => { example = null; renderAll() };
+document.getElementById("sel-model").onchange = renderAll;
+
+function renderAll(){ renderDataset(); renderModel(); renderMatrix(); renderCharts(); renderDrift() }
+
+function renderDataset(){
+  const v = document.getElementById("sel-dataset").value, d = S.datasets[v], el = document.getElementById("ds-body");
+  if (!d) { el.innerHTML = '<p class="empty">Build dataset v1 to see its statistics.</p>'; return }
+  const s = d.stats;
+  el.innerHTML = `<h3><span class="swatch sw-${v}"></span>${esc(d.name)}: ${esc(d.title)}</h3>
+    <p class="small">${esc(d.description)}</p>
+    <div class="stats">
+      <div class="stat"><b>${s.rows.toLocaleString()}</b><span>rows (brands)</span></div>
+      <div class="stat"><b>${s.generics}</b><span>generics</span></div>
+      <div class="stat"><b>${s.classes}</b><span>classes</span></div>
+      <div class="stat"><b>${Math.round(s.mean_tokens)}</b><span>mean tokens / doc</span></div>
+      <div class="stat"><b>${s.split_rows.train ?? 0}/${s.split_rows.val ?? 0}/${s.split_rows.test ?? 0}</b><span>train / val / test rows</span></div>
+    </div>
+    <div class="meta"><span>Digest ${esc(d.digest)}</span><span>Created ${esc(d.created_at.replace("T"," ").slice(0,16))}</span>
+      <a href="${S.links.mlflow}/#/experiments/${d.mlflow_experiment_id}/runs/${d.mlflow_run_id}" target="_blank" rel="noopener">Open run in MLflow</a></div>`;
+}
+function renderModel(){
+  const v = document.getElementById("sel-model").value, m = S.models[v], el = document.getElementById("md-body");
+  if (!m) { el.innerHTML = '<p class="empty">Register the A1 model to see its metrics.</p>'; return }
+  el.innerHTML = `<h3><span class="swatch sw-${m.dataset_version}"></span>${esc(S.registered_model)} version ${esc(v)}${S.champion === v ? ' <span class="status-pill pill-done">champion</span>' : ""}</h3>
+    <p class="small">${esc(m.source)}, trained on dataset ${esc(m.dataset_version)}.</p>
+    <div class="stats">
+      <div class="stat"><b>${pct(m.test.accuracy)}</b><span>test accuracy</span></div>
+      <div class="stat"><b>${f3(m.test.macro_f1)}</b><span>test macro-F1</span></div>
+      <div class="stat"><b>${f3(m.test.weighted_f1)}</b><span>test weighted-F1</span></div>
+      <div class="stat"><b>${f3(m.val.macro_f1)}</b><span>val macro-F1</span></div>
+    </div>
+    <div class="meta"><span>${m.n_classes} classes</span>
+      <a href="${S.links.mlflow}/#/models/${S.registered_model}/versions/${v}" target="_blank" rel="noopener">Open in Model Registry</a>
+      <a href="${S.links.mlflow}/#/experiments/${m.mlflow_experiment_id}/runs/${m.mlflow_run_id}" target="_blank" rel="noopener">Open training run</a></div>`;
+}
+function evalFor(mv, dv){ return S.evaluations.find(e => e.model_version === mv && e.dataset_version === dv) }
+
+function renderMatrix(){
+  const el = document.getElementById("matrix");
+  const mKeys = Object.keys(S.models).sort((a,b)=>a-b), dKeys = Object.keys(S.datasets).sort();
+  if (!mKeys.length || !dKeys.length || !S.evaluations.length) { el.innerHTML = '<p class="empty">Run "Cross-evaluate models" to fill this grid.</p>'; return }
+  const shade = x => `rgba(15,76,92,${(0.08 + 0.8 * x).toFixed(2)})`;
+  let html = `<div class="matrix" style="grid-template-columns:minmax(96px,180px) repeat(${dKeys.length}, minmax(112px,1fr))">
+    <div class="hd">Model (trained on)</div>` + dKeys.map(d => `<div class="hd"><span class="swatch sw-${d}"></span>Evaluated on ${d}</div>`).join("");
+  for (const mv of mKeys) {
+    const m = S.models[mv];
+    html += `<div class="rowhd"><span class="swatch sw-${m.dataset_version}"></span>Version ${mv} (${m.dataset_version})</div>`;
+    for (const dv of dKeys) {
+      const e = evalFor(mv, dv);
+      if (!e) { html += `<div class="cell" style="background:#f3f5f5"><span>not evaluated</span></div>`; continue }
+      const dark = e.macro_f1 > 0.55;
+      html += `<div class="cell ${m.dataset_version === dv ? "own" : ""}" style="background:${shade(e.macro_f1)};color:${dark ? "#fff" : "var(--ink)"}">
+        <b>${f3(e.macro_f1)}</b><span>acc ${pct(e.accuracy)}, conf ${f3(e.mean_confidence)}</span></div>`;
+    }
+  }
+  el.innerHTML = html + `</div><p class="axis-note">Read across a row to see how one model copes with each dataset; read down a column to see which model to trust on that data.</p>`;
+}
+
+function drawChart(id, config){
+  if (charts[id]) charts[id].destroy();
+  if (typeof Chart === "undefined") return;
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+function renderCharts(){
+  if (typeof Chart === "undefined") return;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.color = "#5b6b70";
+  const mv = document.getElementById("sel-model").value, dv = document.getElementById("sel-dataset").value;
+  const dKeys = Object.keys(S.datasets).sort(), mKeys = Object.keys(S.models).sort((a,b)=>a-b);
+  const opts = {responsive:true, maintainAspectRatio:false, scales:{y:{min:0, max:1, grid:{color:"#e6ecea"}}, x:{grid:{display:false}}},
+                plugins:{legend:{position:"bottom"}, tooltip:{callbacks:{label:c => `${c.dataset.label}: ${f3(c.parsed.y)}`}}}};
+  drawChart("chart-model", {type:"bar", data:{labels: METRICS.map(m => m[1]),
+    datasets: dKeys.filter(d => evalFor(mv, d)).map(d => ({label:`Evaluated on ${d}`, backgroundColor: colorFor(d),
+      data: METRICS.map(([k]) => evalFor(mv, d)[k])}))}, options: opts});
+  drawChart("chart-compare", {type:"bar", data:{labels: METRICS.map(m => m[1]),
+    datasets: mKeys.filter(m => evalFor(m, dv)).map(m => ({label:`Version ${m} (trained on ${S.models[m].dataset_version})`,
+      backgroundColor: colorFor(S.models[m].dataset_version), borderColor:"#1e2b2f", borderWidth: m === S.champion ? 2 : 0,
+      data: METRICS.map(([k]) => evalFor(m, dv)[k])}))}, options: opts});
+}
+
+function renderDrift(){
+  const d = S.drift, el = document.getElementById("drift-body");
+  if (!d) { el.innerHTML = '<p class="empty">Run "Measure drift" to compare v1 and v2.</p>'; return }
+  const names = {n_tokens:"Document length (tokens)", oov_rate:"Tokens outside model vocabulary", confidence:"Model confidence", label:"Class distribution"};
+  const rows = Object.entries(d.features).map(([k, f]) => {
+    const over = f.psi > d.threshold, w = Math.min(f.psi / (d.threshold * 2), 1) * 100;
+    return `<tr><td>${esc(names[k] || k)}</td>
+      <td><div class="psi"><div class="track"><div class="fill" style="width:${w}%;background:${over ? "var(--red)" : f.psi > d.threshold/2 ? "var(--amber)" : "var(--green)"}"></div></div>${f3(f.psi)}</div></td>
+      <td>${k === "label" ? "n/a" : f3(f.ks)}</td><td>${f3(f.js)}</td>
+      <td>${k === "label" ? f.reference_mean + " classes" : f3(f.reference_mean)}</td><td>${k === "label" ? f.current_mean + " classes" : f3(f.current_mean)}</td></tr>`;
+  }).join("");
+  el.innerHTML = `<span class="breach ${d.breach ? "yes" : "no"}">${d.breach ? "Drift breach" : "No drift breach"}: largest PSI ${f3(d.max_psi)} on ${esc(names[d.worst_feature] || d.worst_feature)}</span>
+    <p class="small muted">Reference ${esc(d.reference)} vs current ${esc(d.current)}, test splits. Threshold PSI ${d.threshold}. Vocabulary and confidence measured with model version ${esc(d.reference_model_version)}.</p>
+    <div class="tablewrap"><table><thead><tr><th>Signal</th><th>PSI (bar scaled to twice the threshold)</th><th>KS</th><th>JS</th><th>Reference mean</th><th>Current mean</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="meta"><a href="/report" target="_blank" rel="noopener">Open HTML report</a>
+      <a href="${S.links.mlflow}/#/experiments/${d.mlflow_experiment_id}/runs/${d.mlflow_run_id}" target="_blank" rel="noopener">Open drift run in MLflow</a></div>`;
+}
+
+// ---------------------------------------------------------------- prediction
+document.getElementById("btn-example").onclick = async () => {
+  const dv = document.getElementById("sel-dataset").value;
+  if (!dv) return;
+  try {
+    const r = await api(`/api/datasets/${dv}/examples`);
+    example = r.examples[Math.floor(Math.random() * r.examples.length)];
+    document.getElementById("pr-text").value = example.generic_text;
+    document.getElementById("pr-brand").value = example.brand_text;
+    document.getElementById("pr-result").innerHTML = `<p class="small muted">Loaded a ${esc(dv)} test monograph. True class: <strong>${esc(example.label)}</strong></p>`;
+  } catch (e) { document.getElementById("pr-result").innerHTML = `<p class="verdict miss">${esc(e.message)}</p>` }
+};
+document.getElementById("pr-text").oninput = () => { example = null };
+document.getElementById("btn-predict").onclick = async () => {
+  const out = document.getElementById("pr-result"), text = document.getElementById("pr-text").value.trim();
+  if (!text) { out.innerHTML = '<p class="verdict miss">Paste monograph text or load a test example first.</p>'; return }
+  out.innerHTML = '<p class="small muted">Predicting...</p>';
+  try {
+    const r = await api("/api/predict", {method:"POST", body: JSON.stringify({
+      model_version: document.getElementById("sel-model").value || null, text,
+      brand_text: document.getElementById("pr-brand").value, top_k: Number(document.getElementById("pr-k").value)})});
+    const verdict = example ? (r.prediction === example.label
+      ? `<span class="verdict ok">Correct: matches the true class</span>` : `<span class="verdict miss">Missed: true class is ${esc(example.label)}</span>`) : "";
+    out.innerHTML = `<div class="result"><div class="small muted">Model version ${esc(r.model_version)} predicts</div>
+      <div class="label">${esc(r.prediction)}</div><div>${pct(r.confidence)} confidence ${verdict ? "&nbsp; " + verdict : ""}</div>
+      <div class="bars">${r.top_k.map(t => `<div class="bar"><span>${esc(t.label)}</span><div class="track"><div class="fill" style="width:${(t.probability*100).toFixed(1)}%"></div></div><span>${pct(t.probability)}</span></div>`).join("")}</div>
+      <div class="meta"><span>${r.n_tokens} tokens</span><span>${pct(r.oov_rate)} outside vocabulary</span><span>${r.latency_ms} ms</span></div></div>`;
+  } catch (e) { out.innerHTML = `<p class="verdict miss">${esc(e.message)}</p>` }
+};
+
+refresh().catch(e => showJobError("Could not reach the API: " + e.message));
+setInterval(() => { if (!document.hidden) refresh().catch(() => {}) }, 15000);
+</script>
+</body>
+</html>
