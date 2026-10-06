@@ -60,7 +60,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "**What this dashboard shows.** Dataset **v1** reproduces the A1 data: every brand row, labelled with one of the kept therapeutic classes, with all five clinical sections of the monograph. Dataset **v2** keeps the same rows, labels and train/val/test split, but only *Indications* and *Dosage & Administration* survive, as if the data came from a leaner source.\n\nRead it top to bottom. **Dataset statistics** show what changed in the data. **Model performance** shows what that change cost each registered model version, and whether retraining on v2 recovers it. **Drift indicators** show whether monitoring would have caught the change before accuracy fell. **Live serving** tracks predictions made from the control center at http://localhost:8000.\n<span style=\"color:#0f4c5c\">&#9632;</span> v1 &nbsp; <span style=\"color:#b7791f\">&#9632;</span> v2"
+        "content": "**What this dashboard shows.** Dataset **v1** reproduces the A1 data: every brand row, labelled with one of the kept therapeutic classes, with all five clinical sections of the monograph. Dataset **v2** keeps the same rows, labels and train/val/test split, but only *Indications* and *Dosage & Administration* survive, as if the data came from a leaner source.\n\nRead it top to bottom. **Dataset statistics** show what changed in the data. **Model performance** shows what that change cost each registered model version, and whether retraining on v2 recovers it. **Drift indicators** show whether monitoring would have caught the change before accuracy fell. **Live serving** tracks predictions made from the control center at http://localhost:8000.\n<span style=\"color:#5fb3c1\">&#9632;</span> v1 &nbsp; <span style=\"color:#d9963a\">&#9632;</span> v2"
       }
     },
     {
@@ -114,7 +114,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -178,7 +178,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -242,7 +242,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -307,7 +307,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -324,7 +324,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -339,7 +339,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -350,12 +350,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -404,7 +408,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -422,7 +426,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -437,7 +441,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -448,12 +452,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -466,7 +474,7 @@
     {
       "id": 8,
       "type": "bargauge",
-      "title": "Top 15 classes by share of rows ($dataset_version)",
+      "title": "Top 10 classes by share of rows ($dataset_version)",
       "description": "Class imbalance explains why macro-F1 sits below accuracy.",
       "datasource": {
         "type": "prometheus",
@@ -485,7 +493,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(15, a3_dataset_class_share{dataset_version=\"$dataset_version\"})",
+          "expr": "topk(10, a3_dataset_class_share{dataset_version=\"$dataset_version\"})",
           "legendFormat": "{{label}}",
           "instant": true,
           "range": false
@@ -502,11 +510,12 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
           },
+          "max": 0.07,
           "decimals": 1
         },
         "overrides": []
@@ -517,10 +526,14 @@
         "valueMode": "color",
         "namePlacement": "left",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -569,7 +582,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -582,12 +595,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -635,7 +652,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -654,7 +671,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -669,7 +686,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -744,7 +761,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -808,7 +825,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -857,7 +874,7 @@
             "uid": "prometheus"
           },
           "expr": "a3_model_metric{split=\"test\",metric=\"macro_f1\"}",
-          "legendFormat": "version {{model_version}} (trained on {{trained_on}}) on {{eval_dataset}}",
+          "legendFormat": "model {{model_version}} on {{eval_dataset}}",
           "instant": true,
           "range": false
         }
@@ -895,12 +912,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -933,7 +954,7 @@
             "uid": "prometheus"
           },
           "expr": "a3_model_metric{split=\"test\",metric=\"accuracy\",eval_dataset=\"$dataset_version\"}",
-          "legendFormat": "version {{model_version}} (trained on {{trained_on}})",
+          "legendFormat": "model {{model_version}} (trained on {{trained_on}})",
           "instant": true,
           "range": false
         }
@@ -950,7 +971,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -969,7 +990,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -984,7 +1005,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -995,12 +1016,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1033,7 +1058,7 @@
             "uid": "prometheus"
           },
           "expr": "a3_model_metric{split=\"test\",metric=\"macro_f1\",eval_dataset=\"$dataset_version\"}",
-          "legendFormat": "version {{model_version}} (trained on {{trained_on}})",
+          "legendFormat": "model {{model_version}} (trained on {{trained_on}})",
           "instant": true,
           "range": false
         }
@@ -1050,7 +1075,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -1069,7 +1094,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -1084,7 +1109,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -1095,12 +1120,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1133,7 +1162,7 @@
             "uid": "prometheus"
           },
           "expr": "a3_model_metric{split=\"test\",metric=\"mean_confidence\",eval_dataset=\"$dataset_version\"}",
-          "legendFormat": "version {{model_version}} (trained on {{trained_on}})",
+          "legendFormat": "model {{model_version}} (trained on {{trained_on}})",
           "instant": true,
           "range": false
         }
@@ -1150,7 +1179,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -1169,7 +1198,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#0f4c5c"
+                  "fixedColor": "#5fb3c1"
                 }
               }
             ]
@@ -1184,7 +1213,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#b7791f"
+                  "fixedColor": "#d9963a"
                 }
               }
             ]
@@ -1195,12 +1224,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1418,7 +1451,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -1506,12 +1539,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1582,12 +1619,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1658,12 +1699,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1711,7 +1756,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -2036,7 +2081,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(8, sum by (label) (a3_predicted_class_total))",
+          "expr": "topk(5, sum by (label) (a3_predicted_class_total))",
           "legendFormat": "{{label}}",
           "instant": true,
           "range": false
@@ -2053,7 +2098,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#0f4c5c",
+                "color": "#5fb3c1",
                 "value": null
               }
             ]
@@ -2066,12 +2111,16 @@
         "orientation": "horizontal",
         "displayMode": "basic",
         "valueMode": "color",
-        "namePlacement": "left",
+        "namePlacement": "top",
         "showUnfilled": true,
-        "sizing": "auto",
-        "minVizHeight": 16,
+        "sizing": "manual",
+        "minVizHeight": 10,
         "minVizWidth": 8,
-        "maxVizHeight": 300,
+        "maxVizHeight": 22,
+        "text": {
+          "titleSize": 12,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
