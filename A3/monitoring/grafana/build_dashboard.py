@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 DS = {"type": "prometheus", "uid": "prometheus"}
-V1, V2 = "#0f4c5c", "#b7791f"
+V1, V2 = "#5fb3c1", "#d9963a"   # light enough to read on Grafana's dark theme
 _id = 0
 
 
@@ -50,7 +50,7 @@ def text(title, content, x, y, w, h):
 def stat(title, targets, x, y, w, h, unit="none", decimals=None, steps=None, mappings=None,
          description="", overrides=None, color_mode="value"):
     d = {"unit": unit, "color": {"mode": "thresholds"},
-         "thresholds": thresholds(*(steps or [("#0f4c5c", None)])), "mappings": mappings or []}
+         "thresholds": thresholds(*(steps or [(V1, None)])), "mappings": mappings or []}
     if decimals is not None:
         d["decimals"] = decimals
     return {"id": nid(), "type": "stat", "title": title, "description": description, "datasource": DS,
@@ -63,9 +63,9 @@ def stat(title, targets, x, y, w, h, unit="none", decimals=None, steps=None, map
 
 
 def bargauge(title, targets, x, y, w, h, unit="none", decimals=None, mn=0, mx=None, steps=None,
-             overrides=None, description="", color_mode="thresholds"):
+             overrides=None, description="", color_mode="thresholds", name_placement="top"):
     d = {"unit": unit, "min": mn, "color": {"mode": color_mode},
-         "thresholds": thresholds(*(steps or [("#0f4c5c", None)]))}
+         "thresholds": thresholds(*(steps or [(V1, None)]))}
     if color_mode == "fixed":
         d["color"]["fixedColor"] = "#5b6b70"
     if mx is not None:
@@ -76,8 +76,9 @@ def bargauge(title, targets, x, y, w, h, unit="none", decimals=None, mn=0, mx=No
             "gridPos": {"h": h, "w": w, "x": x, "y": y}, "targets": targets,
             "fieldConfig": {"defaults": d, "overrides": overrides or []},
             "options": {"orientation": "horizontal", "displayMode": "basic", "valueMode": "color",
-                        "namePlacement": "left", "showUnfilled": True, "sizing": "auto",
-                        "minVizHeight": 16, "minVizWidth": 8, "maxVizHeight": 300,
+                        "namePlacement": name_placement, "showUnfilled": True, "sizing": "manual",
+                        "minVizHeight": 10, "minVizWidth": 8, "maxVizHeight": 22,
+                        "text": {"titleSize": 12, "valueSize": 16},
                         "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}}
 
 
@@ -101,7 +102,7 @@ F1_STEPS = [("red", None), ("#e0b400", 0.5), ("green", 0.7)]
 STORY = """**What this dashboard shows.** Dataset **v1** reproduces the A1 data: every brand row, labelled with one of the kept therapeutic classes, with all five clinical sections of the monograph. Dataset **v2** keeps the same rows, labels and train/val/test split, but only *Indications* and *Dosage & Administration* survive, as if the data came from a leaner source.
 
 Read it top to bottom. **Dataset statistics** show what changed in the data. **Model performance** shows what that change cost each registered model version, and whether retraining on v2 recovers it. **Drift indicators** show whether monitoring would have caught the change before accuracy fell. **Live serving** tracks predictions made from the control center at http://localhost:8000.
-<span style="color:#0f4c5c">&#9632;</span> v1 &nbsp; <span style="color:#b7791f">&#9632;</span> v2"""
+<span style="color:#5fb3c1">&#9632;</span> v1 &nbsp; <span style="color:#d9963a">&#9632;</span> v2"""
 
 
 def build():
@@ -119,9 +120,9 @@ def build():
     p.append(bargauge("Mean tokens per document", [target("a3_dataset_mean_tokens", "{{dataset_version}}", True)],
                       18, 7, 6, 5, decimals=0, overrides=version_colors(),
                       description="Lemmatized tokens per brand row. v2 documents are much shorter."))
-    p.append(bargauge("Top 15 classes by share of rows ($dataset_version)",
-                      [target('topk(15, a3_dataset_class_share{dataset_version="$dataset_version"})', "{{label}}", True)],
-                      0, 12, 14, 11, unit="percentunit", decimals=1, mx=None,
+    p.append(bargauge("Top 10 classes by share of rows ($dataset_version)",
+                      [target('topk(10, a3_dataset_class_share{dataset_version="$dataset_version"})', "{{label}}", True)],
+                      0, 12, 14, 11, unit="percentunit", decimals=1, mx=0.07, name_placement="left",
                       description="Class imbalance explains why macro-F1 sits below accuracy."))
     p.append(bargauge("Rows per split ($dataset_version)",
                       [target('a3_dataset_split_rows{dataset_version="$dataset_version"}', "{{split}}", True)],
@@ -138,7 +139,7 @@ def build():
     p.append(stat("Registered model versions", [target("a3_model_versions_total", "versions", True)], 4, 24, 4, 6))
     p.append(bargauge("Test macro-F1: every model on every dataset",
                       [target('a3_model_metric{split="test",metric="macro_f1"}',
-                              "version {{model_version}} (trained on {{trained_on}}) on {{eval_dataset}}", True)],
+                              "model {{model_version}} on {{eval_dataset}}", True)],
                       8, 24, 16, 6, decimals=3, mx=1, steps=F1_STEPS,
                       description="Rows where the model was trained on one version and scored on the other show the cost of drift."))
     for i, (metric, name, unit) in enumerate((("accuracy", "Test accuracy", "percentunit"),
@@ -146,7 +147,7 @@ def build():
                                               ("mean_confidence", "Mean top-1 confidence", "percentunit"))):
         p.append(bargauge(f"{name} on $dataset_version",
                           [target(f'a3_model_metric{{split="test",metric="{metric}",eval_dataset="$dataset_version"}}',
-                                  "version {{model_version}} (trained on {{trained_on}})", True)],
+                                  "model {{model_version}} (trained on {{trained_on}})", True)],
                           i * 8, 30, 8, 7, unit=unit, decimals=3 if unit == "none" else 1, mx=1,
                           overrides=version_colors(), color_mode="fixed"))
 
@@ -188,7 +189,7 @@ def build():
                         [target("histogram_quantile(0.5, sum by (le, model_version) (rate(a3_prediction_confidence_bucket[5m])))",
                                 "version {{model_version}}")], 12, 58, 6, 7, unit="percentunit"))
     p.append(bargauge("Most predicted classes",
-                      [target("topk(8, sum by (label) (a3_predicted_class_total))", "{{label}}", True)],
+                      [target("topk(5, sum by (label) (a3_predicted_class_total))", "{{label}}", True)],
                       18, 58, 6, 7, decimals=0))
 
     return {
@@ -222,4 +223,3 @@ if __name__ == "__main__":
     out = Path(__file__).parent / "dashboards" / "a3_dashboard.json"
     out.write_text(json.dumps(build(), indent=2), encoding="utf-8")
     print(f"Wrote {out}")
-
