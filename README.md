@@ -113,6 +113,10 @@ This project extends the A1 therapeutic class classifier (TF-IDF + Logistic Regr
 
 It versions the data and the models in MLflow, simulates data drift, measures the drift, and shows everything in a control center and a Grafana dashboard.
 
+Before starting, copy two files from A1/A2 into `workspace/`. Both are git-ignored, so they are not in the repo:
+- `workspace/raw/medicine_dataset.csv`: the raw Kaggle CSV
+- `workspace/a1/model.pkl`: the A1 model bundle
+
 The whole system runs with one command, `docker compose up --build`(logs open within terminal). Use `docker compose up --build -d`(logs will run in the background and terminal remains free)
 It starts four services:
 
@@ -122,6 +126,26 @@ It starts four services:
 | MLflow | Tracks dataset versions, training runs and evaluations, and stores the model registry |
 | Prometheus | Scrapes metrics from the control center every 5 seconds |
 | Grafana | Displays dataset statistics, model performance, drift indicators and live serving metrics |
+
+| Service | URL | Login |
+| --- | --- | --- |
+| Control center | http://localhost:8000 | none |
+| API docs | http://localhost:8000/docs | none |
+| MLflow | http://localhost:5000 | none |
+| Prometheus | http://localhost:9090 | none |
+| Grafana | http://localhost:3000 | admin / admin |
+
+
+## Workflow and where it is logged
+
+| Step | Endpoint | MLflow |
+| --- | --- | --- |
+| Build dataset v1 / v2 | `POST /api/datasets/{v1,v2}/build` | Experiment `therapeutic_datasets`: one run per version with `log_input` (name, digest, schema), params, stats, artifacts |
+| Register the A1 model | `POST /api/models/import-a1` | Experiment `therapeutic_training` + registry version 1 |
+| Train on v2 | `POST /api/models/train` | Experiment `therapeutic_training` + registry version 2 |
+| Cross-evaluate | `POST /api/models/evaluate` | Experiment `therapeutic_evaluation`: `macro_f1_on_v1`, `macro_f1_on_v2`, ... per model; alias `champion` |
+| Measure drift | `POST /api/drift/evaluate` | Experiment `therapeutic_drift`: PSI/KS/JS per signal + HTML report |
+| Predict | `POST /api/predict` | Loads `models:/therapeutic_class_clf/<version>` |
 
 ### The drift scenario
 
@@ -133,6 +157,8 @@ Two dataset versions answer one question: what happens when production data arri
 Because only the text changes, any change in model performance comes from the drift alone.
 Version 1 of the registered model `therapeutic_class_clf` is the original A1 model, imported without retraining; it reproduces the A1 test results exactly. Version 2 uses the same recipe, retrained on v2. Every model is evaluated on every dataset's test split.
 
+Each version is logged as its own MLflow run in `therapeutic_datasets`, with `mlflow.log_input` (name, content digest and schema), parameters, statistics and artifacts. The digests are `78497d79` for v1 and `35470f73` for v2. Rebuilding a version from the same CSV produces the same digest.
+
 ### Results
 
 Test macro-F1, with accuracy in brackets:
@@ -142,8 +168,7 @@ Test macro-F1, with accuracy in brackets:
 | Version 1 (A1 model) | v1 | 0.750 (89.0%) | 0.673 (87.6%) |
 | Version 2 | v2 | 0.704 (89.4%) | 0.615 (85.7%) |
 
-Currently due to a forced re-run(Used API docs command):
-The registry holds four versions. Versions 3 and 4 were registered when the full pipeline was re-run with force: true. They reproduce versions 1 and 2 to three decimal places, which confirms the pipeline is deterministic. The champion alias stays on version 1.
+Note on registry versions. The registry holds four versions. Versions 3 and 4 were registered when the full pipeline was re-run with {"force": true}. They reproduce versions 1 and 2 to three decimal places, which confirms the pipeline is deterministic. The champion alias stays on version 1.
 
 Drift between the v1 and v2 test splits:
 
@@ -154,12 +179,20 @@ Drift between the v1 and v2 test splits:
 | Tokens outside the model vocabulary | 0.865 | 9.4% → 9.9% |
 | Class distribution | 0.000 | unchanged |
 
+Drift compares the v1 and v2 test splits on four signals derived from the text, using PSI, KS and Jensen-Shannon divergence. A PSI above 0.20 counts as a breach. The `champion` alias goes to the model with the best test macro-F1 on the newest dataset.
+
 ### Key findings
 
 1. **Drift was detected clearly.** Document length crossed the 0.20 PSI threshold by a wide margin, and the dashboard flagged a breach.
 2. **Confidence gave a label-free warning.** The A1 model lost only 1.4 points of accuracy on thin monographs, but its average confidence fell from 0.47 to 0.32. In production, that drop would be visible before any labels arrived.
 3. **Retraining on the drifted data did not help.** The retrained model scored lower than the original even on v2 data (0.615 vs 0.673 macro-F1). With less text to learn from, its vocabulary shrank from 50,000 to 27,949 terms. The system therefore kept the original model as the `champion` in the registry.
 4. **The real fix is upstream.** When drift comes from lost information rather than new patterns, retraining on the poorer data cannot recover it. The better response is to restore the missing monograph sections at the data source.
+
+### Implementation notes
+- The A1 bundle (a dict of vectorizer, classifier and label encoder) is wrapped in a scikit-learn Pipeline so MLflow can register it. Nothing is refit, so it reproduces the A1 test accuracy (0.8901) and macro-F1 (0.7505) exactly.
+- MLflow runs with `--serve-artifacts`, so models are uploaded through the server into its volume rather than into the client container.
+- Prometheus gauges are rebuilt from `workspace/state.json`, so the dashboard survives container restarts.
+- `requirements.txt` pins the A2 versions (scikit-learn 1.6.1, numpy 2.1.3) so the A1 pickle loads, plus `sqlalchemy<2.1`, which MLflow 2.17.2 requires.
 
 ### Shutdown and Resetting
 
