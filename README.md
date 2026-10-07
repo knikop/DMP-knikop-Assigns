@@ -111,3 +111,72 @@ This project extends the A1 therapeutic class classifier (TF-IDF + Logistic Regr
 - **A control center** (FastAPI) with dataset and model version selectors, a prediction interface, metric charts and model comparison charts.
 - **A Grafana dashboard** fed by Prometheus: dataset statistics, model performance, drift indicators and live serving metrics.
 
+It versions the data and the models in MLflow, simulates data drift, measures the drift, and shows everything in a control center and a Grafana dashboard.
+
+The whole system runs with one command, `docker compose up --build`(logs open within terminal). Use `docker compose up --build -d`(logs will run in the background and terminal remains free)
+It starts four services:
+
+| Service | Role |
+| --- | --- |
+| Control center (FastAPI) | Builds dataset versions, registers and evaluates models, measures drift, serves predictions and a web UI |
+| MLflow | Tracks dataset versions, training runs and evaluations, and stores the model registry |
+| Prometheus | Scrapes metrics from the control center every 5 seconds |
+| Grafana | Displays dataset statistics, model performance, drift indicators and live serving metrics |
+
+### The drift scenario
+
+Two dataset versions answer one question: what happens when production data arrives with less information than the training data?
+
+- **medicine_v1** reproduces the A1 dataset exactly. Each row combines five monograph sections: Indications, Pharmacology, Side Effects, Precautions & Warnings, and Dosage & Administration.
+- **medicine_v2** keeps the same rows, labels and train/validation/test split, but only Indications and Dosage & Administration remain. This simulates a leaner data source, and documents shrink from a median of 320 tokens to 137.
+
+Because only the text changes, any change in model performance comes from the drift alone.
+Version 1 of the registered model `therapeutic_class_clf` is the original A1 model, imported without retraining; it reproduces the A1 test results exactly. Version 2 uses the same recipe, retrained on v2. Every model is evaluated on every dataset's test split.
+
+### Results
+
+Test macro-F1, with accuracy in brackets:
+
+| Model | Trained on | Tested on v1 | Tested on v2 |
+| --- | --- | --- | --- |
+| Version 1 (A1 model) | v1 | 0.750 (89.0%) | 0.673 (87.6%) |
+| Version 2 | v2 | 0.704 (89.4%) | 0.615 (85.7%) |
+
+Currently due to a forced re-run(Used API docs command):
+The registry holds four versions. Versions 3 and 4 were registered when the full pipeline was re-run with force: true. They reproduce versions 1 and 2 to three decimal places, which confirms the pipeline is deterministic. The champion alias stays on version 1.
+
+Drift between the v1 and v2 test splits:
+
+| Signal | PSI | Reference → current |
+| --- | --- | --- |
+| Document length | 3.299 | 324 → 159 tokens |
+| Model confidence | 1.127 | 0.472 → 0.318 |
+| Tokens outside the model vocabulary | 0.865 | 9.4% → 9.9% |
+| Class distribution | 0.000 | unchanged |
+
+### Key findings
+
+1. **Drift was detected clearly.** Document length crossed the 0.20 PSI threshold by a wide margin, and the dashboard flagged a breach.
+2. **Confidence gave a label-free warning.** The A1 model lost only 1.4 points of accuracy on thin monographs, but its average confidence fell from 0.47 to 0.32. In production, that drop would be visible before any labels arrived.
+3. **Retraining on the drifted data did not help.** The retrained model scored lower than the original even on v2 data (0.615 vs 0.673 macro-F1). With less text to learn from, its vocabulary shrank from 50,000 to 27,949 terms. The system therefore kept the original model as the `champion` in the registry.
+4. **The real fix is upstream.** When drift comes from lost information rather than new patterns, retraining on the poorer data cannot recover it. The better response is to restore the missing monograph sections at the data source.
+
+### Shutdown and Resetting
+
+#### Shutdown
+```powershell
+# Shutdown app connection to port without wiping data
+docker compose down
+```
+
+#### Resetting
+```powershell
+# Wipe MLflow, Prometheus, and Grafana data
+docker compose down -v
+
+# Remove the instances from project workspace
+rm -r -f workspace/datasets, workspace/reports, workspace/state.json
+
+# Alternative powershell command
+Remove-Item -Recurse -Force workspace/datasets, workspace/reports, workspace/state.json
+```
