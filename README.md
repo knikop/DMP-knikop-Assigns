@@ -113,6 +113,18 @@ This project extends the A1 therapeutic class classifier (TF-IDF + Logistic Regr
 
 It versions the data and the models in MLflow, simulates data drift, measures the drift, and shows everything in a control center and a Grafana dashboard.
 
+The following diagram shows how data moves between each service:
+```mermaid
+flowchart LR
+    CSV[Raw CSV + A1 model.pkl] --> CC[Control center<br/>FastAPI]
+    CC -- datasets, runs, models --> ML[MLflow<br/>tracking + registry]
+    ML -- loads model version --> CC
+    CC -- /metrics --> PR[Prometheus]
+    PR --> GR[Grafana dashboard]
+    U[You in the browser] --> CC
+```
+*** The control center dos the work and records everything in MLflow, then exposes numbers that Prometheus collects, then Grafana displays. ***
+
 Before starting, copy two files from A1/A2 into `workspace/`. Both are git-ignored, so they are not in the repo:
 - `workspace/raw/medicine_dataset.csv`: the raw Kaggle CSV
 - `workspace/a1/model.pkl`: the A1 model bundle
