@@ -180,3 +180,5 @@ rm -r -f workspace/datasets, workspace/reports, workspace/state.json
 # Alternative powershell command
 Remove-Item -Recurse -Force workspace/datasets, workspace/reports, workspace/state.json
 ```
+
+Registry version numbers restart at 1 only after `down -v`.
