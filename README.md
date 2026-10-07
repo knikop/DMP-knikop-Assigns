@@ -198,7 +198,7 @@ Drift compares the v1 and v2 test splits on four signals derived from the text, 
 1. **Drift was detected clearly.** Document length crossed the 0.20 PSI threshold by a wide margin, and the dashboard flagged a breach.
 2. **Confidence gave a label-free warning.** The A1 model lost only 1.4 points of accuracy on thin monographs, but its average confidence fell from 0.47 to 0.32. In production, that drop would be visible before any labels arrived.
 3. **Retraining on the drifted data did not help.** The retrained model scored lower than the original even on v2 data (0.615 vs 0.673 macro-F1). With less text to learn from, its vocabulary shrank from 50,000 to 27,949 terms. The system therefore kept the original model as the `champion` in the registry.
-4. **The real fix is upstream.** When drift comes from lost information rather than new patterns, retraining on the poorer data cannot recover it. The better response is to restore the missing monograph sections at the data source.
+4. **To really fix go upstream.** When drift comes from lost information rather than new patterns, retraining on the poorer data cannot recover it. The better response is to restore the missing monograph sections at the data source.
 
 ### Implementation notes
 - The A1 bundle (a dict of vectorizer, classifier and label encoder) is wrapped in a scikit-learn Pipeline so MLflow can register it. Nothing is refit, so it reproduces the A1 test accuracy (0.8901) and macro-F1 (0.7505) exactly.
