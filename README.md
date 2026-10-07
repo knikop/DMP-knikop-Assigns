@@ -123,7 +123,7 @@ flowchart LR
     PR --> GR[Grafana dashboard]
     U[You in the browser] --> CC
 ```
-***The control center dos the work and records everything in MLflow, then exposes numbers that Prometheus collects, then Grafana displays.***
+***The control center does the work and records everything in MLflow, then exposes numbers that Prometheus collects, then Grafana displays.***
 
 Before starting, copy two files from A1/A2 into `workspace/`. Both are git-ignored, so they are not in the repo:
 - `workspace/raw/medicine_dataset.csv`: the raw Kaggle CSV
